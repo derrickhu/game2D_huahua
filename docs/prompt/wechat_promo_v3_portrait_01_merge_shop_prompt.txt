@@ -1,0 +1,8 @@
+Vertical 9:16 promotional key art poster for the WeChat Mini Game "花花妙屋", a cozy pastel flower-shop merge and home decoration mobile game. Full-bleed edge-to-edge illustration, NO borders, NO phone frame, NO UI screenshot bars.
+
+Composition (9:16 portrait, final 1080x1920):
+- Bottom foreground: dynamic angled 2.5D merge board with chunky rounded pastel tiles showing flower progression (buds -> daisies -> tulips -> pink roses -> ribbon-wrapped grand bouquet with golden sparkles and petals).
+- Midground: cute young florist girl (18-20yo, light-brown bob hair with pink blossom hairpin, pink puff-sleeve blouse under white apron, soft denim-blue skirt) joyfully holding up a finished bouquet behind a flower-draped wooden shop counter, with a cute orange cat beside her.
+- Top sky safe area (around 12% from top): sunny pastel sky framed by blooming roses and hydrangeas, featuring the large crisp official floral game title logo "花花妙屋".
+
+Hard bans: ONLY the exact 4 Chinese characters "花花妙屋" may appear. NO other text, NO numbers, NO UI buttons, NO borders.

@@ -1,0 +1,14 @@
+16:9 horizontal promotional key art poster for the WeChat Mini Game "花花妙屋", a cozy pastel flower-shop merge and home decoration mobile game. Full-bleed edge-to-edge illustration, NO borders, NO phone frame, NO UI screenshot bars.
+
+Reference sheet guidance:
+- Upper part of the reference sheet shows the EXACT official game title logotype "花花妙屋" (four chunky rounded pastel kawaii Chinese characters with pink-cream-peach-butter gradient fill, warm terracotta-rose outline, white daisies, and pink cherry blossoms).
+- Lower part of the reference sheet shows the EXACT protagonist florist girl (18-20yo cute girl, warm big brown eyes, light-brown shoulder-length bob hair with a pink 5-petal flower hairpin on her left side, pastel pink puff-sleeve blouse under a white apron, soft denim-blue A-line skirt).
+
+Composition (16:9 landscape):
+- Left & center foreground: a dynamic, angled 2.5D merge board with thick rounded tactile tiles, soft bevels, and rich drop shadows. Tiles display glossy flower progression: green buds -> white daisies -> coral-pink roses -> lush pink peonies -> a ribbon-wrapped grand bouquet popping upward in the center with golden magic sparkles and floating flower petals.
+- Right midground: a sunlit warm wooden flower-shop counter where the cute florist girl (matching the reference character) smiles joyfully while handing a blooming bouquet to happy customers, with a cute tiny orange cat perched on the counter and shelves of colorful vases, ribbons, and gift boxes behind.
+- Upper-right sunlit pastel sky / soft cream air area (well inside the 12% safe margin from top and right edges): render the large, crisp, 100% legible official game title logo "花花妙屋" matching the reference logotype.
+
+Art style: premium 2.5D casual mobile game advertising key art, rich hand-painted cel-watercolor warmth with soft 3D-like volume, golden-hour sunlight, glossy flower petals, vibrant saturated spring palette, crisp thumbnail readability.
+
+Hard bans: ONLY the exact 4 Chinese characters "花花妙屋" may appear anywhere in the image. NO other Chinese characters, NO English letters, NO numbers, NO buttons, NO speech bubbles, NO watermarks, NO borders.
