@@ -272,6 +272,11 @@ class FurnitureWorkshopManagerClass {
     return listDiamondShopBlueprintIds().some(id => this.isUnseenShopSaleBlueprint(id));
   }
 
+  /** 图纸商店内是否有未拥有、可用钻石购买、且当前钻石足够的图纸（用于红点提醒） */
+  hasAffordableShopSaleBlueprints(): boolean {
+    return listDiamondShopBlueprintIds().some(id => this.canPurchaseBlueprint(id).ok);
+  }
+
   /** 打开图纸商店时调用：当前货架全部记为已看，清除「上新」提醒 */
   markShopCatalogSeen(): void {
     for (const id of listDiamondShopBlueprintIds()) {

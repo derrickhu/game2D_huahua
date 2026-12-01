@@ -2049,6 +2049,7 @@ export class ShopScene implements Scene {
     entry.container.alpha = 1;
     this._setFeatureLockBadge(entry.container, !unlocked, 'furniture_workshop_lock');
     this._syncFurnitureWorkshopNewLaunchBadge(entry.container);
+    entry.redDot.visible = unlocked && FurnitureWorkshopManager.hasAffordableShopSaleBlueprints();
   }
 
   /** 工坊图标左上角「新上线」横幅（始终显示，未解锁时点击仍提示等级） */
@@ -3180,6 +3181,8 @@ export class ShopScene implements Scene {
     EventBus.on('wheelEvent:changed', this._onMidAutumnChanged);
     EventBus.on('wheelEvent:periodChanged', this._onMidAutumnChanged);
     EventBus.on('gameClub:changed', this._onGameClubChanged);
+    EventBus.on('furnitureWorkshop:changed', this._onGameClubChanged);
+    EventBus.on('currency:changed', this._onGameClubChanged);
   }
 
   private readonly _onGameClubChanged = (): void => {

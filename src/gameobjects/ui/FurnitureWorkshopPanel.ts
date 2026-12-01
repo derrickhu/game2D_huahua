@@ -164,6 +164,7 @@ export class FurnitureWorkshopPanel extends PIXI.Container {
   private _shopDockIcon!: PIXI.Sprite;
   private _shopDockLabel!: PIXI.Text;
   private _shopDockNewBadge!: PIXI.Container;
+  private _shopDockRedDot: PIXI.Graphics | null = null;
   private _resourceBar!: PIXI.Container;
   private _resourceLabel!: PIXI.Text;
   private _materialSlot!: PIXI.Container;
@@ -193,6 +194,12 @@ export class FurnitureWorkshopPanel extends PIXI.Container {
       if (this._isOpen) this._refresh();
       this._craftPopup.refresh();
       this._shopPopup.refresh();
+    });
+    EventBus.on('currency:changed', () => {
+      if (this._isOpen) {
+        this._refreshDockHighlight();
+        this._shopPopup.refresh();
+      }
     });
     EventBus.on('panel:closeFurnitureWorkshop', () => {
       if (this.visible) this.close();
@@ -573,6 +580,18 @@ export class FurnitureWorkshopPanel extends PIXI.Container {
     this._shopDockNewBadge = this._createShopNewArrivalBadge();
     root.addChild(this._shopDockNewBadge);
 
+    const redDot = new PIXI.Graphics();
+    redDot.name = 'workshop_shop_affordable_dot';
+    redDot.beginFill(0xff3333, 1);
+    redDot.drawCircle(0, 0, 8);
+    redDot.endFill();
+    redDot.lineStyle(2, 0xffffff, 1);
+    redDot.drawCircle(0, 0, 8);
+    redDot.zIndex = 32;
+    redDot.visible = false;
+    this._shopDockRedDot = redDot;
+    root.addChild(redDot);
+
     root.eventMode = 'static';
     root.cursor = 'pointer';
     root.hitArea = new PIXI.Rectangle(-62, -68, 124, 142);
@@ -652,8 +671,12 @@ export class FurnitureWorkshopPanel extends PIXI.Container {
 
     if (this._shopDockNewBadge) {
       const iconSize = layout.sx(SHELL.SHOP_CHIP_ICON_PX);
-      this._shopDockNewBadge.position.set(iconSize * 0.18, -iconSize * 0.62);
+      this._shopDockNewBadge.position.set(-iconSize * 0.44, -iconSize * 0.62);
       this._shopDockNewBadge.scale.set(Math.max(0.92, layout.scale));
+    }
+    if (this._shopDockRedDot) {
+      const iconSize = layout.sx(SHELL.SHOP_CHIP_ICON_PX);
+      this._shopDockRedDot.position.set(iconSize * 0.34, -iconSize * 0.50);
     }
   }
 
@@ -998,6 +1021,10 @@ export class FurnitureWorkshopPanel extends PIXI.Container {
     if (this._shopDockNewBadge) {
       this._shopDockNewBadge.visible =
         !shopOpen && FurnitureWorkshopManager.hasUnseenShopSaleBlueprints();
+    }
+    if (this._shopDockRedDot) {
+      this._shopDockRedDot.visible =
+        !shopOpen && FurnitureWorkshopManager.hasAffordableShopSaleBlueprints();
     }
     this._categoryTabRow.visible = !shopOpen;
     this._content.visible = !shopOpen;

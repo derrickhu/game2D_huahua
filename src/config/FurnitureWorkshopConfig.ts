@@ -909,7 +909,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   // ---- 奇想匠心系列：钻石图纸（新增，不写入商店基线 → 自动触发「上新」） ----
   {
     id: 'blueprint_workshop_bell_swing',
-    name: '铃兰花苞吊椅图纸',
+    name: '铃兰吊椅图纸',
     outputDecoId: 'workshop_bell_swing',
     rarity: 'rare',
     sourceText: '128 钻石购买',
@@ -923,7 +923,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   },
   {
     id: 'blueprint_workshop_balloon_lamp',
-    name: '热气球花篮落地灯图纸',
+    name: '热气球落地灯图纸',
     outputDecoId: 'workshop_balloon_lamp',
     rarity: 'rare',
     sourceText: '118 钻石购买',
@@ -936,7 +936,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   },
   {
     id: 'blueprint_workshop_rose_harp',
-    name: '玫瑰藤蔓竖琴图纸',
+    name: '玫瑰竖琴图纸',
     outputDecoId: 'workshop_rose_harp',
     rarity: 'rare',
     sourceText: '108 钻石购买',
@@ -949,7 +949,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   },
   {
     id: 'blueprint_workshop_honeycomb_bookcase',
-    name: '蜂巢蜜糖书柜图纸',
+    name: '蜂巢书柜图纸',
     outputDecoId: 'workshop_honeycomb_bookcase',
     rarity: 'rare',
     sourceText: '138 钻石购买',
@@ -963,7 +963,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   },
   {
     id: 'blueprint_workshop_tulip_loveseat',
-    name: '郁金香花苞双人沙发图纸',
+    name: '郁金香沙发图纸',
     outputDecoId: 'workshop_tulip_loveseat',
     rarity: 'rare',
     sourceText: '128 钻石购买',
@@ -989,7 +989,7 @@ export const WORKSHOP_BLUEPRINT_DEFS: WorkshopBlueprintDef[] = [
   },
   {
     id: 'blueprint_workshop_rose_vanity',
-    name: '玫瑰盛放梳妆台图纸',
+    name: '玫瑰梳妆台图纸',
     outputDecoId: 'workshop_rose_vanity',
     rarity: 'rare',
     sourceText: '128 钻石购买',

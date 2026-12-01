@@ -6,6 +6,7 @@ import {
   getBlueprintCraftCategory,
   getBlueprintDiamondCost,
   getBlueprintDisplayName,
+  getWorkshopBlueprintFeatureLabels,
   isBlueprintListedInShop,
   type WorkshopBlueprintDef,
   type WorkshopCraftCategoryFilter,
@@ -467,7 +468,8 @@ export class FurnitureWorkshopShopPopup extends PIXI.Container {
     const actionX = rowW - 78;
     const buyBtnHalfW = 66;
     const tagRight = actionX - buyBtnHalfW - 10;
-    const nameMaxW = Math.max(72, tagRight - 96 - 10);
+    const featureTagReservedW = getWorkshopBlueprintFeatureLabels(blueprint).length > 0 ? 96 : 0;
+    const nameMaxW = Math.max(72, tagRight - 96 - 10 - featureTagReservedW);
 
     const name = new PIXI.Text(displayName, textStyle({
       fontSize: 22,
@@ -475,6 +477,7 @@ export class FurnitureWorkshopShopPopup extends PIXI.Container {
       fontWeight: '900',
       wordWrap: true,
       wordWrapWidth: nameMaxW,
+      breakWords: true,
     }));
     name.anchor.set(0, 0.5);
     name.position.set(96, SHOP_ROW_H / 2 - 10);
@@ -555,6 +558,15 @@ export class FurnitureWorkshopShopPopup extends PIXI.Container {
         },
       );
       btn.position.set(actionX, SHOP_ROW_H / 2);
+      if (canBuy) {
+        const dot = new PIXI.Graphics();
+        dot.beginFill(0xff3333, 1);
+        dot.drawCircle(66 - 6, -22 + 5, 7);
+        dot.endFill();
+        dot.lineStyle(2, 0xffffff, 1);
+        dot.drawCircle(66 - 6, -22 + 5, 7);
+        btn.addChild(dot);
+      }
       root.addChild(btn);
     } else {
       const badge = new PIXI.Text('活动获得', textStyle({ fontSize: 17, fill: 0x9a7ab8, fontWeight: '900' }));
