@@ -1,0 +1,10 @@
+Create ONE clean 2D game floor-furniture spritesheet on a 16:9 landscape canvas, pure solid white #FFFFFF background. EXACTLY 2 equal columns x 1 row with a wide pure white gutter between the left and right panels. Each panel holds the SAME prop at the IDENTICAL absolute size and position, fully inside its column with white margin on every side.
+
+Cute kawaii 2.5D true isometric furniture for a flower-shop merge game. Camera from upper-left into the L-room corner. On-screen top-face and base edges sit near ±30° from horizontal, matching the attached iso grid — NOT 45°, NOT flat front view. Height edges vertical; visible front-right side. Use the attached grid ONLY for perspective; do not copy the gray demo cube. Match the hand-painted line quality and premium finish of the attached workshop reference furniture: soft warm brown outlines, upper-left soft key light, glossy glass and enamel highlights.
+
+Subject: "Blossom Seed Gacha Machine" — a retro capsule vending machine, about waist-to-chest height. A glossy cherry-pink enamel body with rounded edges and a cream front panel, chrome-gold trim, a big gold turning crank knob shaped like a flower, a small coin slot, and a little round capsule exit chute with a flap. On top sits a large clear glass globe filled with many round two-tone capsules in pastel pink, mint, lavender, butter yellow and sky blue, each with a tiny flower or seed sticker silhouette (no text). A gold flower finial and a small striped pink-and-white canopy on top. Short rounded legs with gold caps. A small pot of daisies sits on one side shelf.
+
+LEFT panel (Idle state): machine at rest, globe full.
+RIGHT panel (Prize state): identical machine; the crank is turned, and one opened capsule sits in front of the exit chute with a little glowing pink flower bud sprouting out of it, surrounded by small sparkles and a few confetti stars.
+
+No text, no letters, no numbers, no watermark, no characters, no floor shadow strip, no room walls. Pure solid white #FFFFFF background.

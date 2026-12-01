@@ -1,0 +1,10 @@
+Create ONE clean 2D game floor-furniture spritesheet on a 16:9 landscape canvas, pure solid white #FFFFFF background. EXACTLY 2 equal columns x 1 row with a wide pure white gutter between the left and right panels. Each panel holds the SAME prop at the IDENTICAL absolute size and position, fully inside its column with white margin on every side.
+
+Cute kawaii 2.5D true isometric furniture for a flower-shop merge game. Camera from upper-left. On-screen base edges sit near ±30° from horizontal, matching the attached iso grid — NOT flat front view, NOT pure side view; the harp is turned three-quarters so its body and strings read clearly. Height edges vertical. Use the attached grid ONLY for perspective; do not copy the gray demo cube. Match the hand-painted line quality and premium finish of the attached workshop reference furniture: soft warm brown outlines, upper-left soft key light, glossy gold highlights.
+
+Subject: "Rose Vine Concert Harp" — an elegant full-size floor harp. The tall front column is sculpted as a twisting golden rose vine with leaves and small open roses, ending in a curled scroll top crowned with a gold rose. The curved neck is gilded with carved filigree. The sound box is glossy ivory-white lacquer hand-painted with blush peonies and green leaves, trimmed with thin gold lines. Fine shimmering strings, with a few strings tinted soft red and blue like a real harp. The harp stands on a small carved gold-and-ivory plinth with four tiny feet. A cascade of real pink climbing roses and a soft pink silk ribbon bow wraps the base of the column.
+
+LEFT panel (Quiet state): harp at rest, calm.
+RIGHT panel (Playing state): identical harp; the strings shimmer with a soft golden glow, and a few small glossy golden music notes and pink rose petals float up and drift away from the strings with gentle sparkles.
+
+No text, no watermark, no characters, no floor shadow strip, no room walls. Pure solid white #FFFFFF background.

@@ -832,6 +832,13 @@ const DECO_IMAGE_MAP: Record<string, string> = {
   workshop_winter_fireplace_sheet: 'subpkg_deco/images/furniture/workshop_winter_fireplace_sheet.png',
   /** 大红灯笼：单格墙饰壁挂宫灯，可制作 4 件；max-side 342 */
   workshop_winter_red_lantern_sheet: 'subpkg_deco/images/furniture/workshop_winter_red_lantern_sheet.png',
+  workshop_bell_swing_sheet: 'subpkg_deco/images/furniture/workshop_bell_swing_sheet.png',
+  workshop_balloon_lamp_sheet: 'subpkg_deco/images/furniture/workshop_balloon_lamp_sheet.png',
+  workshop_rose_harp_sheet: 'subpkg_deco/images/furniture/workshop_rose_harp_sheet.png',
+  workshop_honeycomb_bookcase_sheet: 'subpkg_deco/images/furniture/workshop_honeycomb_bookcase_sheet.png',
+  workshop_tulip_loveseat_sheet: 'subpkg_deco/images/furniture/workshop_tulip_loveseat_sheet.png',
+  workshop_seed_gacha_sheet: 'subpkg_deco/images/furniture/workshop_seed_gacha_sheet.png',
+  workshop_rose_vanity_sheet: 'subpkg_deco/images/furniture/workshop_rose_vanity_sheet.png',
   workshop_blueprint_generic: 'subpkg_deco/images/furniture/workshop_blueprint_generic.png',
   promo_petal_chaise: 'subpkg_deco/images/furniture/promo_petal_chaise.png',
   promo_doll_hug_pillow: 'subpkg_deco/images/furniture/promo_doll_hug_pillow.png',

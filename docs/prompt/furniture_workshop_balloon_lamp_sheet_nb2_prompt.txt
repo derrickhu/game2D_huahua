@@ -1,0 +1,10 @@
+Create ONE clean 2D game floor-furniture spritesheet on a 16:9 landscape canvas, pure solid white #FFFFFF background. EXACTLY 2 equal columns x 1 row with a wide pure white gutter between the left and right panels. Each panel holds the SAME prop at the IDENTICAL absolute size and position, fully inside its column with white margin on every side.
+
+Cute kawaii 2.5D true isometric furniture for a flower-shop merge game. Camera from upper-left. The round base reads as an ellipse consistent with the attached ±30° iso grid — NOT flat front view, NOT top-down. Height edges vertical. Use the attached grid ONLY for perspective; do not copy the gray demo cube. Match the hand-painted line quality and premium finish of the attached workshop reference furniture: soft warm brown outlines with rounded corners, upper-left soft key light, glossy highlights.
+
+Subject: "Hot-Air Balloon Flower Floor Lamp" — a whimsical tall floor lamp. A round scalloped brass base and a slim curved brass pole with a tiny gold bird perched on it. At the top floats a plump hot-air-balloon lampshade made of quilted fabric gores in alternating blush pink, butter cream, and mint, with small embroidered flower motifs, a gold crown ring at the top and little scalloped bunting around its waist. Thin gold ropes hang from the balloon down to a small woven wicker basket overflowing with pink roses, white daisies, lavender and trailing ivy. Two tiny fluffy white clouds cling to the pole.
+
+LEFT panel (Lamp off): balloon fabric shows its normal daytime pastel colors, no glow.
+RIGHT panel (Lamp on): identical lamp; the balloon glows from inside with a soft warm golden light so the gores look translucent and luminous, a gentle warm halo around it, and a few tiny sparkles; the basket flowers catch warm light.
+
+No text, no watermark, no characters, no floor shadow strip, no room walls. Pure solid white #FFFFFF background.

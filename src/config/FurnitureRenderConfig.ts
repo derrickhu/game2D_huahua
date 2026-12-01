@@ -521,6 +521,70 @@ export const FURNITURE_RENDER_DEFS: FurnitureRenderDef[] = [
       row: 0,
     },
   },
+  // ---- 奇想匠心系列（钻石图纸）合图 ----
+  {
+    decoId: 'workshop_bell_swing',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_bell_swing_sheet', columns: 1, rows: 2, row: 0 },
+  },
+  {
+    decoId: 'workshop_bell_swing_sakura',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_bell_swing_sheet', columns: 1, rows: 2, row: 1 },
+  },
+  {
+    decoId: 'workshop_balloon_lamp',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_balloon_lamp_sheet', columns: 2, rows: 1, row: 0, frontCol: 0 },
+    interaction: {
+      type: 'toggle',
+      defaultState: 'off',
+      hint: '放入房间后单击点亮，热气球灯罩透出暖光',
+      states: { off: {}, on: {} },
+    },
+  },
+  {
+    decoId: 'workshop_rose_harp',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_rose_harp_sheet', columns: 1, rows: 1, row: 0 },
+  },
+  {
+    decoId: 'workshop_honeycomb_bookcase',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_honeycomb_bookcase_sheet', columns: 1, rows: 2, row: 0 },
+  },
+  {
+    decoId: 'workshop_honeycomb_bookcase_sakura',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_honeycomb_bookcase_sheet', columns: 1, rows: 2, row: 1 },
+  },
+  {
+    decoId: 'workshop_tulip_loveseat',
+    renderMode: 'fourFacing',
+    atlas: { sheetKey: 'workshop_tulip_loveseat_sheet', columns: 2, rows: 1, row: 0, frontCol: 0, backCol: 1 },
+    defaultFacing: 'front_right',
+  },
+  {
+    decoId: 'workshop_seed_gacha',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_seed_gacha_sheet', columns: 2, rows: 1, row: 0, frontCol: 0 },
+    interaction: {
+      type: 'toggle',
+      defaultState: 'idle',
+      hint: '放入房间后单击转动把手，扭出一颗发芽的花种扭蛋',
+      states: { idle: {}, prize: {} },
+    },
+  },
+  {
+    decoId: 'workshop_rose_vanity',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_rose_vanity_sheet', columns: 1, rows: 2, row: 0 },
+  },
+  {
+    decoId: 'workshop_rose_vanity_blue',
+    renderMode: 'single',
+    atlas: { sheetKey: 'workshop_rose_vanity_sheet', columns: 1, rows: 2, row: 1 },
+  },
 ];
 
 export const FURNITURE_RENDER_MAP = new Map(FURNITURE_RENDER_DEFS.map(def => [def.decoId, def]));
