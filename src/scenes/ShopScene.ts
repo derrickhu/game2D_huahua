@@ -72,10 +72,12 @@ import { WarehouseManager } from '@/managers/WarehouseManager';
 import { ITEM_DEFS } from '@/config/ItemConfig';
 import { takePendingPlaceDeco } from '@/core/DecoPlaceIntent';
 import { SoundSystem } from '@/systems/SoundSystem';
+import { RoomDayNightSystem } from '@/systems/RoomDayNightSystem';
 import { TutorialManager, TutorialStep } from '@/managers/TutorialManager';
 import { AffinityManager } from '@/managers/AffinityManager';
 import { CARD_SYSTEM_UNLOCK_LEVEL } from '@/config/AffinityCardConfig';
 import { FURNITURE_WORKSHOP_UNLOCK_LEVEL } from '@/config/FurnitureWorkshopConfig';
+import { FurnitureWorkshopManager } from '@/managers/FurnitureWorkshopManager';
 import { TutorialOverlay } from '@/systems/TutorialOverlay';
 import { playShopDecorationStarFly, playShopDecorationStarFlyOverOverlay } from '@/gameobjects/ui/ShopDecorationStarFly';
 import { Platform } from '@/core/PlatformService';
@@ -260,6 +262,13 @@ export class ShopScene implements Scene {
   /** 左下设置入口（与右下「店铺/营业」钮对称） */
   private _settingsBtn!: PIXI.Container;
   private _roomContainer!: PIXI.Container;
+  /** 房屋昼夜光照与星空氛围系统 */
+  private _dayNight: RoomDayNightSystem | null = null;
+  /** 昼夜切换胶囊按钮（浏览态与装修态均可用） */
+  private _dayNightBtn: PIXI.Container | null = null;
+  private _dayNightBtnBg: PIXI.Graphics | null = null;
+  private _dayNightBtnIcon: PIXI.Graphics | null = null;
+  private _dayNightBtnLabel: PIXI.Text | null = null;
   private _activityBtns: Map<string, { container: PIXI.Container; redDot: PIXI.Graphics }> = new Map();
 
   // ── 编辑模式相关 ──
@@ -605,6 +614,8 @@ export class ShopScene implements Scene {
     this._refreshWorldMapBtnVisibility();
     this._refreshWishingBtnVisibility();
     this._syncFurnitureWorkshopButtonVisibility();
+    this._refreshDayNightToggleBtnVisual();
+    this._dayNight?.markLightsDirty();
   }
 
   private _finishShopEnter(instant: boolean): void {
@@ -711,6 +722,7 @@ export class ShopScene implements Scene {
       w / 2 - PROGRESS_BAR_W / 2,
       Game.safeTop + TOP_BAR_HEIGHT + 16,
     );
+    this._layoutDayNightToggleBtn();
 
     const sideBtnW = 84;
     const sideBtnH = 84;
@@ -783,6 +795,7 @@ export class ShopScene implements Scene {
     } else {
       this._applyBrowseViewScale();
     }
+    this._dayNight?.markLightsDirty();
     this._tutorialOverlay?.refreshLayout();
   }
 
@@ -904,13 +917,18 @@ export class ShopScene implements Scene {
     const w = DESIGN_WIDTH;
     const h = Game.logicHeight;
 
+    // ============== 0. 昼夜光照系统 ==============
+    this._dayNight = new RoomDayNightSystem();
+
     // ============== 1. 背景（花店内部氛围） ==============
     this._buildBackground(w, h);
 
     // ============== 2. 花店房间内容 ==============
     this._roomContainer = new PIXI.Container();
+    this._roomContainer.zIndex = -500;
     this._buildRoom(w);
     this.container.addChild(this._roomContainer);
+    this._dayNight.attach(this.container, this._roomContainer);
 
     // ============== 3. 顶部 TopBar ==============
     this._topBar = new TopBar();
@@ -919,6 +937,9 @@ export class ShopScene implements Scene {
 
     // ============== 4. 装修进度条（TopBar 下方） ==============
     this._buildProgressBar(w);
+
+    // ============== 4b. 昼夜切换按钮（左上进度条旁，浏览与装修态均可用） ==============
+    this._buildDayNightToggleBtn();
 
     // ============== 5. 左上角按钮（图鉴） ==============
     this._buildLeftTopButtons();
@@ -1043,6 +1064,8 @@ export class ShopScene implements Scene {
 
     // 自然环境光：模拟天光自上而下的漫反射，全宽水平带叠层，不用椭圆以免「舞台灯」感
     this._addSkyAmbientBands(w, h);
+    // 外景夜空暮色 + 弯月 + 闪烁星点（置于房壳之后，仅夜晚渐显）
+    this._dayNight?.attachBackgroundSky(this._backgroundLayer, w, h);
   }
 
   /** 水平分层环境光（无径向聚光），与等轴房间的「顶亮底稳」更一致 */
@@ -1165,6 +1188,7 @@ export class ShopScene implements Scene {
 
     this._applyTopSurfaceDepthBoost(sprites, layout);
     this._roomContainer.sortChildren();
+    this._dayNight?.markLightsDirty();
   }
 
   /** 高大家电顶面可摆：按当前房间内立柜位置抬高小物排序脚点 */
@@ -1998,6 +2022,143 @@ export class ShopScene implements Scene {
         });
       },
     });
+  }
+
+  // ─────────────────── 昼夜切换按钮（左上进度条旁，浏览与装修态均可用） ───────────────────
+
+  private _buildDayNightToggleBtn(): void {
+    const btn = new PIXI.Container();
+    btn.zIndex = 7100;
+    btn.eventMode = 'static';
+    btn.cursor = 'pointer';
+    btn.hitArea = new PIXI.Rectangle(-59, -28, 118, 56);
+
+    const bg = new PIXI.Graphics();
+    btn.addChild(bg);
+
+    const icon = new PIXI.Graphics();
+    icon.position.set(-26, 0);
+    btn.addChild(icon);
+
+    const label = new PIXI.Text('白天', {
+      fontSize: 18,
+      fontFamily: FONT_FAMILY,
+      fontWeight: 'bold',
+      fill: 0x6B4423,
+    });
+    label.anchor.set(0.5, 0.5);
+    label.position.set(16, 0);
+    btn.addChild(label);
+
+    this._dayNightBtn = btn;
+    this._dayNightBtnBg = bg;
+    this._dayNightBtnIcon = icon;
+    this._dayNightBtnLabel = label;
+
+    btn.on('pointerdown', (e: PIXI.FederatedPointerEvent) => {
+      e.stopPropagation();
+      TweenManager.cancelTarget(btn.scale);
+      btn.scale.set(0.88);
+      TweenManager.to({
+        target: btn.scale,
+        props: { x: 1, y: 1 },
+        duration: 0.24,
+        ease: Ease.easeOutBack,
+      });
+      if (!this._dayNight) return;
+      const next = this._dayNight.toggle();
+      this._refreshDayNightToggleBtnVisual();
+      if (next === 'night') {
+        if (this._dayNight.activeLightCount > 0) {
+          ToastMessage.show('已切换为星夜模式 ✨');
+        } else {
+          ToastMessage.show('已切换为星夜模式，摆放或点亮灯具更温馨哦~');
+        }
+      } else {
+        ToastMessage.show('已切换为白天模式 ☀️');
+      }
+    });
+
+    this._layoutDayNightToggleBtn();
+    this._refreshDayNightToggleBtnVisual();
+    this.container.addChild(btn);
+  }
+
+  private _layoutDayNightToggleBtn(): void {
+    if (!this._dayNightBtn) return;
+    const cx = 68;
+    const cy = this._isEditMode
+      ? Game.safeTop + 56
+      : Game.safeTop + TOP_BAR_HEIGHT + 16 + PROGRESS_BAR_H / 2;
+    this._dayNightBtn.position.set(cx, cy);
+  }
+
+  private _refreshDayNightToggleBtnVisual(): void {
+    const bg = this._dayNightBtnBg;
+    const icon = this._dayNightBtnIcon;
+    const label = this._dayNightBtnLabel;
+    if (!bg || !icon || !label || !this._dayNight) return;
+
+    const isNight = this._dayNight.isNight;
+    const w = 102;
+    const h = 40;
+    const r = h / 2;
+
+    bg.clear();
+    // 轻阴影
+    bg.beginFill(isNight ? 0x0B102E : 0x7A532E, 0.20);
+    bg.drawRoundedRect(-w / 2, -h / 2 + 2.5, w, h, r);
+    bg.endFill();
+    // 主胶囊底板
+    bg.beginFill(isNight ? 0x263166 : 0xFFF8E7, 0.94);
+    bg.lineStyle(2.2, isNight ? 0xFFD98A : 0xE5B567, 0.95);
+    bg.drawRoundedRect(-w / 2, -h / 2, w, h, r);
+    bg.endFill();
+    // 顶部细高光
+    bg.lineStyle(0);
+    bg.beginFill(0xFFFFFF, isNight ? 0.14 : 0.45);
+    bg.drawRoundedRect(-w / 2 + 8, -h / 2 + 3, w - 16, 10, 5);
+    bg.endFill();
+
+    icon.clear();
+    if (isNight) {
+      // 金色弯月 + 两颗微星
+      icon.beginFill(0xFFE58F, 0.25);
+      icon.drawCircle(0, 0, 12.5);
+      icon.endFill();
+      icon.beginFill(0xFFE58F, 1);
+      icon.drawCircle(-1, 0, 8.2);
+      icon.endFill();
+      icon.beginFill(0x263166, 1);
+      icon.drawCircle(2.8, -2.2, 6.8);
+      icon.endFill();
+      // 小星点
+      icon.beginFill(0xFFF6D6, 0.95);
+      icon.drawCircle(8.5, -5.5, 1.8);
+      icon.drawCircle(9.5, 4.5, 1.3);
+      icon.endFill();
+    } else {
+      // 暖阳 + 八道光芒
+      icon.beginFill(0xFFD55A, 0.28);
+      icon.drawCircle(0, 0, 13);
+      icon.endFill();
+      icon.lineStyle(2.1, 0xF59E0B, 0.95);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        icon.moveTo(Math.cos(a) * 8.5, Math.sin(a) * 8.5);
+        icon.lineTo(Math.cos(a) * 11.8, Math.sin(a) * 11.8);
+      }
+      icon.lineStyle(0);
+      icon.beginFill(0xFFB72B, 1);
+      icon.drawCircle(0, 0, 6.5);
+      icon.endFill();
+      icon.beginFill(0xFFF3B0, 0.75);
+      icon.drawCircle(-1.8, -1.8, 2.3);
+      icon.endFill();
+    }
+
+    label.text = isNight ? '星夜' : '白天';
+    label.style.fill = isNight ? 0xFFF4D2 : 0x6B4423;
   }
 
   // ─────────────────── 左上角按钮（图鉴） ───────────────────
@@ -3333,6 +3494,7 @@ export class ShopScene implements Scene {
           resolved.flipped ? -s : s,
           s
         );
+        this._dayNight?.markLightsDirty();
         break;
       }
     }
@@ -3538,6 +3700,8 @@ export class ShopScene implements Scene {
     this._buildZoomControls();
     this._enablePinchZoom();
     this._enableRoomPanSurface();
+    this._layoutDayNightToggleBtn();
+    this._dayNight?.markLightsDirty();
 
     ToastMessage.show(
       getSceneRenovationProfile(CurrencyManager.state.sceneId).browseViewScale <= 0.78
@@ -3810,6 +3974,7 @@ export class ShopScene implements Scene {
     if (this._furnitureTray.isOpen) {
       this._furnitureTray.refresh();
     }
+    this._dayNight?.markLightsDirty();
   }
 
   private _syncEditPresetIconLayout(wrap: PIXI.Container, role: 'save' | 'show'): void {
@@ -3972,6 +4137,7 @@ export class ShopScene implements Scene {
     if (this._furnitureTray.isOpen) {
       this._furnitureTray.refresh();
     }
+    this._dayNight?.markLightsDirty();
   }
 
   private _hideEditCompletePill(): void {
@@ -4047,6 +4213,8 @@ export class ShopScene implements Scene {
 
     // 刷新房间渲染
     this._renderFurnitureLayout();
+    this._layoutDayNightToggleBtn();
+    this._dayNight?.markLightsDirty();
 
     ToastMessage.show('布局已保存');
     EventBus.emit('furniture:edit_disabled');
@@ -4691,6 +4859,7 @@ export class ShopScene implements Scene {
     this._updateRedDots();
     this._updateOwnerBlink(dt);
     this._newbieGiftPackEntry?.tickBreath();
+    this._dayNight?.update(dt);
   };
 
   /** 店主眨眼动画：每隔一段时间闭眼 0.15 秒 */
