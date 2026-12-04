@@ -1,19 +1,26 @@
 /**
- * 确认弹窗 — 视觉对齐新手引导 `TutorialDialogBubble`（粉紫外框 + 奶油内底 + 蜜黄标题条 + 圆角按钮）
+ * 确认弹窗 — UI Kit 标准面板壳（紫框 + 金标题牌 + 红叉）+ 语义按钮（取消 = 米色次按钮，确定 = 绿色主按钮）。
+ * 红叉等同「取消」。壳图未就绪时由标准壳自动走代码兜底，排版不变。
  */
 import * as PIXI from 'pixi.js';
 import { Game } from '@/core/Game';
-import { DESIGN_WIDTH, COLORS, FONT_FAMILY } from '@/config/Constants';
+import { DESIGN_WIDTH, FONT_FAMILY } from '@/config/Constants';
 import { TweenManager, Ease } from '@/core/TweenManager';
 import { TextureCache } from '@/utils/TextureCache';
+import {
+  createStandardPanelShell,
+  standardShellContentMetrics,
+} from '@/gameobjects/ui/kit/StandardPanelShell';
+import { createSemanticButton } from '@/gameobjects/ui/kit/SemanticButton';
+import { UI_COLORS, uiBodyStyle } from '@/gameobjects/ui/kit/UITheme';
 
-const BUBBLE_R = 26;
-const INNER_PAD = 28;
-const TITLE_H = 46;
-const TITLE_PAD_X = 22;
+const BTN_H = 54;
+const BTN_GAP = 22;
+const MSG_TO_BTN_GAP = 24;
 
 export class ConfirmDialog extends PIXI.Container {
   private _resolve!: (value: boolean) => void;
+  private _closing = false;
 
   /** 显示确认弹窗，返回 Promise<boolean> */
   static show(
@@ -51,118 +58,61 @@ export class ConfirmDialog extends PIXI.Container {
     this.addChild(overlay);
 
     const panelW = Math.min(540, DESIGN_WIDTH - 44);
+    const { contentWidth } = standardShellContentMetrics(panelW);
 
-    const msgTxt = new PIXI.Text(message, {
-      fontSize: 21,
-      fill: 0x5c4a3d,
-      fontFamily: FONT_FAMILY,
+    const msgTxt = new PIXI.Text(message, uiBodyStyle(21, {
       wordWrap: true,
-      wordWrapWidth: panelW - INNER_PAD * 2 - 8,
+      wordWrapWidth: contentWidth - 8,
       lineHeight: 32,
       align: 'center',
-    });
+    }) as PIXI.ITextStyle);
     msgTxt.anchor.set(0.5, 0);
-    const currencyLineH = currencyCost !== undefined ? 34 : 0;
-    const msgBlockH = msgTxt.height + currencyLineH;
 
-    const BTN_W = 168;
-    const BTN_H = 50;
-    const BTN_R = 22;
-    const BTN_GAP = 18;
-    const titleBlockH = TITLE_H + 14;
-    const panelH = Math.max(
-      232,
-      INNER_PAD + 8 + titleBlockH + msgBlockH + 26 + BTN_H + INNER_PAD + 6,
-    );
+    const costRow = currencyCost !== undefined ? this._makeHuayuanCostRow(currencyCost) : null;
+    const costLineH = costRow ? 38 : 0;
 
-    const px = (W - panelW) / 2;
-    const py = (H - panelH) / 2;
+    const cancelBtn = createSemanticButton({ kind: 'secondary', label: cancelText, height: BTN_H, minWidth: 150 });
+    const confirmBtn = createSemanticButton({ kind: 'primary', label: confirmText, height: BTN_H, minWidth: 150 });
 
-    const panelRoot = new PIXI.Container();
-    panelRoot.position.set(px, py);
-    panelRoot.eventMode = 'static';
-    panelRoot.hitArea = new PIXI.Rectangle(0, 0, panelW, panelH);
-    panelRoot.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
+    const contentHeight = costLineH + msgTxt.height + MSG_TO_BTN_GAP + BTN_H;
+    const shell = createStandardPanelShell({
+      width: panelW,
+      contentHeight,
+      title,
+      onClose: () => this._close(false),
+    });
+    const panelRoot = shell.root;
+    panelRoot.position.set(W / 2, H / 2);
     this.addChild(panelRoot);
 
-    const shadow = new PIXI.Graphics();
-    shadow.beginFill(0x4c2f4f, 0.15);
-    shadow.drawRoundedRect(8, 14, panelW, panelH, BUBBLE_R);
-    shadow.endFill();
-
-    const outer = new PIXI.Graphics();
-    outer.beginFill(0xd8c4ff, 0.98);
-    outer.drawRoundedRect(0, 0, panelW, panelH, BUBBLE_R);
-    outer.endFill();
-    outer.lineStyle(3, 0xffffff, 0.55);
-    outer.drawRoundedRect(2, 2, panelW - 4, panelH - 4, BUBBLE_R - 2);
-
-    const inner = new PIXI.Graphics();
-    inner.beginFill(0xfff7ea, 0.98);
-    inner.drawRoundedRect(9, 9, panelW - 18, panelH - 18, BUBBLE_R - 9);
-    inner.endFill();
-    inner.lineStyle(3, 0xffc9dc, 0.78);
-    inner.drawRoundedRect(10.5, 10.5, panelW - 21, panelH - 21, BUBBLE_R - 10);
-
-    panelRoot.addChild(shadow, outer, inner);
-
-    const titleText = new PIXI.Text(title, {
-      fontSize: 26,
-      fill: 0x4a3728,
-      fontFamily: FONT_FAMILY,
-      fontWeight: 'bold',
-      stroke: 0xfffcf5,
-      strokeThickness: 2,
-    });
-    const titleW = Math.max(220, titleText.width + TITLE_PAD_X * 2);
-    const titleX = (panelW - titleW) / 2;
-    let contentY = INNER_PAD + 6;
-
-    const titleBg = new PIXI.Graphics();
-    titleBg.beginFill(0xffd76e, 1);
-    titleBg.drawRoundedRect(titleX, contentY, titleW, TITLE_H, 22);
-    titleBg.endFill();
-    titleBg.lineStyle(2, 0xfff5bf, 0.95);
-    titleBg.drawRoundedRect(titleX + 3, contentY + 3, titleW - 6, TITLE_H - 6, 18);
-    panelRoot.addChild(titleBg);
-
-    titleText.anchor.set(0.5, 0.5);
-    titleText.position.set(panelW / 2, contentY + TITLE_H / 2 - 1);
-    panelRoot.addChild(titleText);
-    contentY += titleBlockH;
-
-    if (currencyCost !== undefined) {
-      const costRow = this._makeHuayuanCostRow(currencyCost);
-      costRow.position.set(panelW / 2, contentY + 2);
-      panelRoot.addChild(costRow);
-      contentY += currencyLineH;
+    const mount = shell.contentMount;
+    const cx = shell.contentWidth / 2;
+    let y = 0;
+    if (costRow) {
+      costRow.position.set(cx, y + costLineH / 2 - 4);
+      mount.addChild(costRow);
+      y += costLineH;
     }
+    msgTxt.position.set(cx, y);
+    mount.addChild(msgTxt);
+    y += msgTxt.height + MSG_TO_BTN_GAP;
 
-    msgTxt.position.set(panelW / 2, contentY);
-    panelRoot.addChild(msgTxt);
-    contentY += msgTxt.height + 22;
-
-    const btnRowW = BTN_W * 2 + BTN_GAP;
-    const btnStartX = (panelW - btnRowW) / 2;
-
-    const cancelBtn = this._makePastelBtn(cancelText, btnStartX, contentY, BTN_W, BTN_H, BTN_R);
-    cancelBtn.on('pointertap', (e: PIXI.FederatedPointerEvent) => {
-      e.stopPropagation();
-      this._close(false);
-    });
-    panelRoot.addChild(cancelBtn);
-
-    const confirmBtn = this._makePrimaryBtn(confirmText, btnStartX + BTN_W + BTN_GAP, contentY, BTN_W, BTN_H, BTN_R);
-    confirmBtn.on('pointertap', (e: PIXI.FederatedPointerEvent) => {
-      e.stopPropagation();
-      this._close(true);
-    });
-    panelRoot.addChild(confirmBtn);
+    const rowW = cancelBtn.btnW + BTN_GAP + confirmBtn.btnW;
+    const rowLeft = cx - rowW / 2;
+    cancelBtn.position.set(rowLeft + cancelBtn.btnW / 2, y + BTN_H / 2);
+    confirmBtn.position.set(rowLeft + cancelBtn.btnW + BTN_GAP + confirmBtn.btnW / 2, y + BTN_H / 2);
+    for (const [btn, result] of [[cancelBtn, false], [confirmBtn, true]] as const) {
+      btn.eventMode = 'static';
+      btn.cursor = 'pointer';
+      btn.on('pointertap', (e: PIXI.FederatedPointerEvent) => {
+        e.stopPropagation();
+        this._close(result);
+      });
+      mount.addChild(btn);
+    }
 
     this.alpha = 0;
     panelRoot.scale.set(0.94, 0.94);
-    panelRoot.pivot.set(panelW / 2, panelH / 2);
-    panelRoot.position.set(px + panelW / 2, py + panelH / 2);
     TweenManager.to({
       target: this,
       props: { alpha: 1 },
@@ -185,7 +135,7 @@ export class ConfirmDialog extends PIXI.Container {
     const iconTex = TextureCache.get('icon_huayuan');
     const numText = new PIXI.Text(`${cost}`, {
       fontSize: 23,
-      fill: 0x5c4a3d,
+      fill: UI_COLORS.TEXT_BODY,
       fontFamily: FONT_FAMILY,
       fontWeight: 'bold',
       stroke: 0xffffff,
@@ -193,7 +143,8 @@ export class ConfirmDialog extends PIXI.Container {
     });
     numText.anchor.set(0, 0.5);
 
-    const totalW = iconSize + gap + numText.width;
+    const iconW = iconTex ? iconSize : 0;
+    const totalW = iconW + (iconTex ? gap : 0) + numText.width;
     if (iconTex) {
       const icon = new PIXI.Sprite(iconTex);
       icon.anchor.set(0, 0.5);
@@ -204,78 +155,14 @@ export class ConfirmDialog extends PIXI.Container {
       row.addChild(icon);
     }
 
-    numText.position.set(-totalW / 2 + iconSize + gap, 0);
+    numText.position.set(-totalW / 2 + iconW + (iconTex ? gap : 0), 0);
     row.addChild(numText);
     return row;
   }
 
-  private _makePrimaryBtn(
-    label: string,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number,
-  ): PIXI.Container {
-    const c = new PIXI.Container();
-    c.position.set(x, y);
-    c.eventMode = 'static';
-    c.cursor = 'pointer';
-
-    const bg = new PIXI.Graphics();
-    bg.beginFill(COLORS.BUTTON_PRIMARY);
-    bg.drawRoundedRect(0, 0, w, h, r);
-    bg.endFill();
-    bg.lineStyle(2, 0xffffff, 0.55);
-    bg.drawRoundedRect(3, 3, w - 6, h - 6, r - 3);
-    c.addChild(bg);
-
-    const txt = new PIXI.Text(label, {
-      fontSize: 19,
-      fill: 0xffffff,
-      fontFamily: FONT_FAMILY,
-      fontWeight: 'bold',
-    });
-    txt.anchor.set(0.5, 0.5);
-    txt.position.set(w / 2, h / 2);
-    c.addChild(txt);
-    return c;
-  }
-
-  private _makePastelBtn(
-    label: string,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number,
-  ): PIXI.Container {
-    const c = new PIXI.Container();
-    c.position.set(x, y);
-    c.eventMode = 'static';
-    c.cursor = 'pointer';
-
-    const bg = new PIXI.Graphics();
-    bg.beginFill(0xe8dff7);
-    bg.drawRoundedRect(0, 0, w, h, r);
-    bg.endFill();
-    bg.lineStyle(2.5, 0xffffff, 0.85);
-    bg.drawRoundedRect(2.5, 2.5, w - 5, h - 5, Math.max(8, r - 4));
-    c.addChild(bg);
-
-    const txt = new PIXI.Text(label, {
-      fontSize: 19,
-      fill: 0x5c4a3d,
-      fontFamily: FONT_FAMILY,
-      fontWeight: 'bold',
-    });
-    txt.anchor.set(0.5, 0.5);
-    txt.position.set(w / 2, h / 2);
-    c.addChild(txt);
-    return c;
-  }
-
   private _close(result: boolean): void {
+    if (this._closing) return;
+    this._closing = true;
     TweenManager.to({
       target: this,
       props: { alpha: 0 },

@@ -99,14 +99,12 @@ import {
 } from '@/config/FeatureFlags';
 import { HapticSystem } from '@/systems/HapticSystem';
 import { CollectionPanel } from '@/gameobjects/ui/CollectionPanel';
-import { FlowerCardPanel } from '@/gameobjects/ui/FlowerCardPanel';
 import { DressUpPanel } from '@/gameobjects/ui/DressUpPanel';
 import {
   getShopProgressStarTargetLocalInSceneRoot,
   playShopDecorationStarFly,
   playShopDecorationStarFlyOverOverlay,
 } from '@/gameobjects/ui/ShopDecorationStarFly';
-import { EventPanel } from '@/gameobjects/ui/EventPanel';
 import { EventBoardPanel } from '@/gameobjects/ui/EventBoardPanel';
 import { ExchangeEventPanel } from '@/gameobjects/ui/ExchangeEventPanel';
 import { ACTIVE_WHEEL_THEME } from '@/config/events/wheel/WheelEventRegistry';
@@ -219,11 +217,9 @@ export class MainScene implements Scene {
   // ---- 新增系统 Phase 7+ ----
   private _hapticSystem!: HapticSystem;
   private _collectionPanel!: CollectionPanel;
-  private _flowerCardPanel!: FlowerCardPanel;
   private _dressUpPanel!: DressUpPanel;
   /** 主场景：与花店 `decoration:shopStarFly` 同款飞星粒子层（装扮解锁用） */
   private _dressShopStarFlyLayer: PIXI.Container | null = null;
-  private _eventPanel!: EventPanel;
   private _eventBoardPanel!: EventBoardPanel;
   private _exchangeEventPanel!: ExchangeEventPanel;
   private _midAutumnEventPanel!: WheelEventPanel;
@@ -431,6 +427,10 @@ export class MainScene implements Scene {
         SoundSystem.playMainBGM();
       }
     }, 600);
+    // UI Kit 公共贴图（标准面板壳 / 语义按钮）后台预热，不阻塞启动；未就绪时组件走代码兜底
+    setTimeout(() => {
+      void TextureCache.preloadSceneWarmup('uiKit');
+    }, 1500);
 
     // 1. 离线收益（关闭时 IdleManager 仅同步时间戳，此处恒为 null）
     // 教程期间跳过离线收益弹窗
@@ -693,14 +693,8 @@ export class MainScene implements Scene {
     this._collectionPanel = new CollectionPanel();
     overlay.addChild(this._collectionPanel);
 
-    this._flowerCardPanel = new FlowerCardPanel();
-    overlay.addChild(this._flowerCardPanel);
-
     this._dressUpPanel = new DressUpPanel();
     overlay.addChild(this._dressUpPanel);
-
-    this._eventPanel = new EventPanel();
-    overlay.addChild(this._eventPanel);
 
     this._eventBoardPanel = new EventBoardPanel();
     overlay.addChild(this._eventBoardPanel);

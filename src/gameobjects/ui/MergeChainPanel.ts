@@ -29,6 +29,7 @@ import { BoardManager } from '@/managers/BoardManager';
 import { CollectionManager, CollectionCategory } from '@/managers/CollectionManager';
 import { WarehouseManager } from '@/managers/WarehouseManager';
 import { TextureCache } from '@/utils/TextureCache';
+import { createSilhouetteSprite } from '@/gameobjects/ui/kit/Silhouette';
 import { createCurrencyIconCluster } from '@/utils/CurrencyCellIcons';
 import { bringToolEnergyToFront, createToolEnergySprite } from '@/utils/ToolEnergyBadge';
 import { ToolSparkleLayer } from '@/utils/ToolSparkleLayer';
@@ -844,15 +845,22 @@ export class MergeChainPanel extends PIXI.Container {
     if (!locked) {
       this._addBoardLikeItemIcon(cell, def, cs);
     } else {
-      const q = new PIXI.Text('?', {
-        fontSize: Math.round(cs * 0.42),
-        fill: 0xe8956a,
-        fontFamily: FONT_FAMILY,
-        fontWeight: 'bold',
-      });
-      q.anchor.set(0.5, 0.5);
-      q.position.set(cs / 2, cs / 2);
-      cell.addChild(q);
+      // 未解锁：剪影（只用 tint）；贴图未到时回退问号
+      const silhouette = createSilhouetteSprite(TextureCache.get(def.icon), cs * ITEM_CELL_FILL);
+      if (silhouette) {
+        silhouette.position.set(cs / 2, cs / 2);
+        cell.addChild(silhouette);
+      } else {
+        const q = new PIXI.Text('?', {
+          fontSize: Math.round(cs * 0.42),
+          fill: 0xe8956a,
+          fontFamily: FONT_FAMILY,
+          fontWeight: 'bold',
+        });
+        q.anchor.set(0.5, 0.5);
+        q.position.set(cs / 2, cs / 2);
+        cell.addChild(q);
+      }
     }
 
     if (isCurrent) {

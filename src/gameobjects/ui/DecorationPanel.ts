@@ -18,6 +18,11 @@ import { ToastMessage } from '@/gameobjects/ui/ToastMessage';
 import { ConfirmDialog } from '@/gameobjects/ui/ConfirmDialog';
 import { createFreeAdBadge } from '@/gameobjects/ui/AdBadge';
 import { addMysteryCardPlaceholder, createSmallNameLockIcon } from '@/gameobjects/ui/mysteryCardPlaceholder';
+import {
+  semanticButtonFallbackFill,
+  semanticButtonLabelStyle,
+  semanticButtonTexture,
+} from '@/gameobjects/ui/kit/SemanticButton';
 import { DecorationManager } from '@/managers/DecorationManager';
 import { DecoNewUnlockManager } from '@/managers/DecoNewUnlockManager';
 import { PROMO_FURNITURE_AD_DECO_IDS } from '@/config/AdConfig';
@@ -1633,10 +1638,9 @@ export class DecorationPanel extends PIXI.Container {
     const key =
       mode === 'equipped' || mode === 'furniture_placed'
         ? 'deco_card_btn_1'
-        : mode === 'locked'
-          ? 'deco_card_btn_2'
-          : 'deco_card_btn_3';
-    const tex = TextureCache.get(key);
+        : 'deco_card_btn_3';
+    // 锁定态不可操作：米灰禁用钮（原橙色钮像主操作，易误导）；贴图未到时走下方代码兜底同色
+    const tex = mode === 'locked' ? semanticButtonTexture('disabled') : TextureCache.get(key);
     const bottomPad = 10;
     const maxBtnW = cw - 12;
     const targetH = Math.min(48, Math.round((38 * ch) / CARD_BASE_H));
@@ -1698,7 +1702,7 @@ export class DecorationPanel extends PIXI.Container {
         row.alpha = purchaseFooterAlpha;
         card.addChild(row);
       } else {
-        const lockStyle = mode === 'locked' ? { ...labelStyle, fontSize: 15 } : labelStyle;
+        const lockStyle = mode === 'locked' ? semanticButtonLabelStyle('disabled', 15) : labelStyle;
         if (lineText === '免费解锁') {
           const badge = createFreeAdBadge(15, 0xffffff, 0x333333, '免费解锁');
           badge.position.set(cw / 2, cy);
@@ -1718,7 +1722,7 @@ export class DecorationPanel extends PIXI.Container {
         mode === 'equipped' || mode === 'furniture_placed'
           ? 0xbb88dd
           : mode === 'locked'
-            ? 0xf0a030
+            ? semanticButtonFallbackFill('disabled')
             : mode === 'ready' || mode === 'furniture_go_place'
               ? COLORS.BUTTON_PRIMARY
               : 0x4caf50;
@@ -1763,7 +1767,12 @@ export class DecorationPanel extends PIXI.Container {
           card.addChild(badge);
         } else {
           const fs = mode === 'locked' ? 15 : 17;
-          const t = new PIXI.Text(lineText, { fontSize: fs, fill: 0xffffff, fontFamily: FONT_FAMILY, fontWeight: 'bold' });
+          const t = new PIXI.Text(
+            lineText,
+            mode === 'locked'
+              ? (semanticButtonLabelStyle('disabled', fs) as PIXI.ITextStyle)
+              : { fontSize: fs, fill: 0xffffff, fontFamily: FONT_FAMILY, fontWeight: 'bold' },
+          );
           t.anchor.set(0.5, 0.5);
           t.position.set(cw / 2, cy);
           card.addChild(t);
@@ -1818,7 +1827,8 @@ export class DecorationPanel extends PIXI.Container {
         iconArea.addChild(sprite);
       }
     } else {
-      addMysteryCardPlaceholder(iconArea, cw, CARD_BASE_W, maxIcon);
+      // 剪影保留神秘感；贴图未到时回退问号
+      addMysteryCardPlaceholder(iconArea, cw, CARD_BASE_W, maxIcon, TextureCache.get(deco.icon));
     }
 
     this._addStarValueBadge(card, cw, deco.starValue);
@@ -1946,7 +1956,7 @@ export class DecorationPanel extends PIXI.Container {
     let previewHalfH = 0;
     if (!showStylePreview) {
       const maxBox = Math.min(cw - 12, Math.round((CARD_PREVIEW_MAX_H_BASE * ch) / CARD_BASE_H));
-      addMysteryCardPlaceholder(preview, cw, CARD_BASE_W, maxBox);
+      addMysteryCardPlaceholder(preview, cw, CARD_BASE_W, maxBox, TextureCache.get(style.bgTexture));
       previewHalfH = Math.ceil(maxBox * 0.44) + 2;
     } else {
       const tex = TextureCache.get(style.bgTexture);

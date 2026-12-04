@@ -378,6 +378,20 @@ const PANELS_IMAGE_MAP: Record<string, string> = {
     'subpkg_panels/images/ui/daily_challenge_countdown_stopwatch_nb2.png',
   /** 周积分轨里程碑刻度黄点 */
   daily_challenge_ui_F_dot: 'subpkg_panels/images/ui/daily_challenge_ui_F_dot.png',
+  /** 每日挑战 v2：独立卡片切图（无文字，代码叠字；卡片用横向三段拉伸） */
+  quest_v2_task_card: 'subpkg_panels/images/ui/quest_v2_task_card.png',
+  quest_v2_task_card_ready: 'subpkg_panels/images/ui/quest_v2_task_card_ready.png',
+  quest_v2_header_card: 'subpkg_panels/images/ui/quest_v2_header_card.png',
+  quest_v2_weekly_card: 'subpkg_panels/images/ui/quest_v2_weekly_card.png',
+  quest_v2_progress_track: 'subpkg_panels/images/ui/quest_v2_progress_track.png',
+  quest_v2_icon_merge: 'subpkg_panels/images/ui/quest_v2_icon_merge.png',
+  quest_v2_icon_order: 'subpkg_panels/images/ui/quest_v2_icon_order.png',
+  quest_v2_icon_flower_coin: 'subpkg_panels/images/ui/quest_v2_icon_flower_coin.png',
+  quest_v2_gift_closed: 'subpkg_panels/images/ui/quest_v2_gift_closed.png',
+  quest_v2_gift_open: 'subpkg_panels/images/ui/quest_v2_gift_open.png',
+  quest_v2_claimed_stamp: 'subpkg_panels/images/ui/quest_v2_claimed_stamp.png',
+  /** 琥珀色宝石按钮（每日挑战「一键领取」） */
+  game_club_btn_amber_nb2: 'subpkg_panels/images/ui/game_club_btn_amber_nb2.png',
 
   /** 图鉴面板壳体：笔记本风格粉紫框 + 金色标题栏 + 绿色翻页箭头 */
   collection_panel_shell_nb2: 'subpkg_panels/images/ui/collection_panel_shell_nb2.png',
@@ -1479,6 +1493,7 @@ const DECO_PANEL_WARMUP_KEYS = [
   'deco_card_btn_2',
   'deco_card_btn_3',
   'deco_card_btn_4',
+  'gc_btn_disabled_nb2',
   'deco_rarity_tag_common',
   'deco_rarity_tag_fine',
   'furniture_tray_tab_qinglian_idle',
@@ -1517,6 +1532,7 @@ const TUTORIAL_DECO_KEYS = [
   'deco_card_btn_2',
   'deco_card_btn_3',
   'deco_card_btn_4',
+  'gc_btn_disabled_nb2',
   'deco_rarity_tag_common',
   'deco_rarity_tag_fine',
   'furniture_tray_panel_shell_nb2',
@@ -1560,12 +1576,20 @@ const WORLDMAP_WARMUP_KEYS = [
 ] as const;
 
 const QUEST_PANEL_KEYS = [
-  'daily_challenge_panel_shell_nb2',
-  'daily_challenge_task_area_nb2',
-  'daily_challenge_task_row_textured_nb2',
-  'daily_challenge_weekly_rail_empty_nb2',
+  'settings_panel_shell_nb2',
+  'quest_v2_task_card',
+  'quest_v2_task_card_ready',
+  'quest_v2_header_card',
+  'quest_v2_weekly_card',
+  'quest_v2_progress_track',
+  'quest_v2_icon_merge',
+  'quest_v2_icon_order',
+  'quest_v2_icon_flower_coin',
+  'quest_v2_gift_closed',
+  'quest_v2_gift_open',
+  'quest_v2_claimed_stamp',
+  'game_club_btn_amber_nb2',
   'daily_challenge_countdown_stopwatch_nb2',
-  'daily_challenge_ui_F_dot',
   'deco_card_btn_3',
   'icon_energy',
   'icon_gem',
@@ -1637,6 +1661,7 @@ const DRESSUP_PANEL_KEYS = [
   'deco_card_btn_1',
   'deco_card_btn_2',
   'deco_card_btn_3',
+  'gc_btn_disabled_nb2',
   'owner_chibi_default',
   'owner_full_default',
   'owner_full_default_blink',
@@ -1714,6 +1739,14 @@ const GAME_CLUB_PANEL_KEYS = [
   'icon_flower_sign_coin',
 ] as const;
 
+/** UI Kit（标准面板壳 / 语义按钮）共用贴图：启动后后台预热，未就绪时组件走代码兜底 */
+const UI_KIT_KEYS = [
+  'settings_panel_shell_nb2',
+  'gc_btn_disabled_nb2',
+  'deco_card_btn_1',
+  'deco_card_btn_3',
+] as const;
+
 function uniqueKeys(...groups: readonly (readonly string[])[]): string[] {
   const set = new Set<string>();
   groups.forEach(group => group.forEach(key => set.add(key)));
@@ -1762,6 +1795,7 @@ export type TextureAssetGroup =
   | 'thursdayMagicTime'
   | 'newbieGiftPack'
   | 'gameClub'
+  | 'uiKit'
   | 'main'
   | 'items'
   | 'events'
@@ -1800,6 +1834,7 @@ const ASSET_GROUP_KEYS: Record<TextureAssetGroup, readonly string[]> = {
   ],
   newbieGiftPack: NEWBIE_GIFT_PANEL_KEYS,
   gameClub: GAME_CLUB_PANEL_KEYS,
+  uiKit: UI_KIT_KEYS,
   main: [],
   items: [],
   events: [],

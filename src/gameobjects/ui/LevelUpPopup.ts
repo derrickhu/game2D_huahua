@@ -1,6 +1,6 @@
 /**
  * 升级弹窗 —— 正式升星：许愿池「恭喜获得」同款（散射光 + 彩带 + 网格 + 点击继续）。
- * 星级礼包「仅预览」：`flower_egg_reward_bg` + `item_info_title_ribbon` + 奖励图标网格 + 点遮罩关闭。
+ * 星级礼包「仅预览」：UI Kit 标准面板壳 + 奖励图标网格 + 点遮罩关闭。
  */
 import * as PIXI from 'pixi.js';
 import { EventBus } from '@/core/EventBus';
@@ -22,6 +22,7 @@ import {
   type LevelUnlockEntryKind,
 } from '@/config/LevelUnlockConfig';
 import { TextureCache } from '@/utils/TextureCache';
+import { createFlowerEggModalFrame } from '@/gameobjects/ui/FlowerEggModalFrame';
 import { RewardFlyCoordinator, type RewardFlyItem } from '@/core/RewardFlyCoordinator';
 import {
   createItemObtainRewardCell,
@@ -30,7 +31,8 @@ import {
   type ItemObtainEntry,
 } from '@/gameobjects/ui/ItemObtainOverlay';
 
-const LEVEL_UP_MASK_ALPHA = 0.62;
+/** 升级时背后常有装修/家具面板，遮罩略加深以免抢视线 */
+const LEVEL_UP_MASK_ALPHA = 0.72;
 /** 正式升级内容整体上移，给下方解锁区留出空间 */
 const LEVEL_UP_CONTENT_OFFSET_Y = -100;
 
@@ -252,7 +254,8 @@ export class LevelUpPopup extends PIXI.Container {
   }
 
   /**
-   * 升至下一星礼包预览：`flower_egg_reward_bg` 底板 + `item_info_title_ribbon` 标题（与棋盘信息条同源素材）。
+   * 升至下一星礼包预览：UI Kit 标准面板壳（紫框 + 金标题牌 + 红叉）+ 奖励图标网格。
+   * 旧实现把横版 `flower_egg_reward_bg` 拉成竖版，圆角会变形。
    */
   private _layoutStarGiftPreviewBox(
     W: number,
@@ -262,128 +265,28 @@ export class LevelUpPopup extends PIXI.Container {
   ): void {
     const CELL = 72;
     const GAP = 16;
+    const LABEL_H = 30;
     const n = entries.length;
     const cols = n <= 0 ? 1 : Math.min(5, n);
     const rows = n <= 0 ? 1 : Math.ceil(n / cols);
     const gridW = cols * CELL + (cols - 1) * GAP;
-    const gridH = rows * CELL + (rows - 1) * GAP;
+    const gridH = rows * CELL + (rows - 1) * GAP + LABEL_H;
+    const HINT_GAP = 14;
+    const HINT_H = 20;
 
-    const bgTex = TextureCache.get('flower_egg_reward_bg');
-    const ribTex = TextureCache.get('item_info_title_ribbon');
-
-    const panelRoot = new PIXI.Container();
-    panelRoot.position.set(W / 2, H / 2);
-    panelRoot.eventMode = 'passive';
-    panelRoot.interactiveChildren = true;
-
-    let panelW = Math.min(W - 40, Math.max(300, gridW + 80));
-    let panelH: number;
-    let ribW = 0;
-    let ribH = 0;
-
-    if (bgTex && bgTex.width > 0) {
-      if (ribTex && ribTex.width > 0) {
-        ribW = Math.min(panelW - 28, 400);
-        ribH = (ribW * ribTex.height) / ribTex.width;
-      }
-      const naturalH = (panelW * bgTex.height) / bgTex.width;
-      const contentFloor = gridH + 56 + 48;
-      panelH = Math.max(naturalH, (ribH > 0 ? ribH * 0.5 : 0) + contentFloor);
-      panelH = Math.min(panelH, H - Game.safeTop - 48);
-    } else {
-      panelH = 52 + 36 + 14 + gridH + 52;
-    }
-
-    const hx = panelW / 2;
-    const hy = panelH / 2;
-
-    if (bgTex && bgTex.width > 0) {
-      const bgSp = new PIXI.Sprite(bgTex);
-      bgSp.anchor.set(0.5, 0.5);
-      bgSp.position.set(0, 0);
-      bgSp.width = panelW;
-      bgSp.height = panelH;
-      bgSp.eventMode = 'static';
-      bgSp.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-      panelRoot.addChild(bgSp);
-
-      if (ribTex && ribTex.width > 0) {
-        ribW = Math.min(panelW - 28, 400);
-        ribH = (ribW * ribTex.height) / ribTex.width;
-        const ribbon = new PIXI.Sprite(ribTex);
-        ribbon.anchor.set(0.5, 1);
-        const ribbonBottomY = -hy + 14;
-        ribbon.position.set(0, ribbonBottomY);
-        ribbon.width = ribW;
-        ribbon.height = ribH;
-        ribbon.eventMode = 'static';
-        ribbon.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-        panelRoot.addChild(ribbon);
-
-        const title = new PIXI.Text(titleStr, {
-          fontSize: 18,
-          fill: 0xffffff,
-          fontFamily: FONT_FAMILY,
-          fontWeight: 'bold',
-          stroke: 0x6b1818,
-          strokeThickness: 3.5,
-          wordWrap: true,
-          wordWrapWidth: ribW - 48,
-          align: 'center',
-        } as any);
-        title.anchor.set(0.5, 0.5);
-        title.position.set(0, ribbonBottomY - ribH * 0.48);
-        title.eventMode = 'static';
-        title.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-        panelRoot.addChild(title);
-      } else {
-        const title = new PIXI.Text(titleStr, {
-          fontSize: 19,
-          fill: COLORS.TEXT_DARK,
-          fontFamily: FONT_FAMILY,
-          fontWeight: 'bold',
-          wordWrap: true,
-          wordWrapWidth: panelW - 48,
-          align: 'center',
-        } as any);
-        title.anchor.set(0.5, 0);
-        title.position.set(0, -hy + 28);
-        title.eventMode = 'static';
-        title.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-        panelRoot.addChild(title);
-      }
-    } else {
-      const px = -panelW / 2;
-      const py = -panelH / 2;
-      const panelBg = new PIXI.Graphics();
-      panelBg.beginFill(0xfff8f0, 0.98);
-      panelBg.drawRoundedRect(px, py, panelW, panelH, 22);
-      panelBg.endFill();
-      panelBg.lineStyle(3, 0xd2b48c, 0.55);
-      panelBg.drawRoundedRect(px, py, panelW, panelH, 22);
-      panelBg.eventMode = 'static';
-      panelBg.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-      panelRoot.addChild(panelBg);
-
-      const title = new PIXI.Text(titleStr, {
-        fontSize: 19,
-        fill: COLORS.TEXT_DARK,
-        fontFamily: FONT_FAMILY,
-        fontWeight: 'bold',
-        wordWrap: true,
-        wordWrapWidth: panelW - 40,
-        align: 'center',
-      } as any);
-      title.anchor.set(0.5, 0);
-      title.position.set(0, py + 26);
-      title.eventMode = 'static';
-      title.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-      panelRoot.addChild(title);
-    }
-
-    const gridTop =
-      -hy + (ribH > 0 ? Math.max(ribH * 0.42 + 28, panelH * 0.2) : 72);
-    const gridLeft = -gridW / 2;
+    const contentW = Math.max(gridW, 240);
+    const contentH = gridH + HINT_GAP + HINT_H;
+    const frame = createFlowerEggModalFrame({
+      viewW: W,
+      viewH: H,
+      title: titleStr,
+      titleFontSize: 22,
+      contentWidth: contentW,
+      contentHeight: contentH,
+      onCloseTap: () => this._dismiss(),
+    });
+    const mount = frame.contentMount;
+    const gridLeft = (contentW - gridW) / 2;
 
     const cellScale = CELL / 96;
     if (n === 0) {
@@ -393,8 +296,8 @@ export class LevelUpPopup extends PIXI.Container {
         fontFamily: FONT_FAMILY,
       });
       empty.anchor.set(0.5);
-      empty.position.set(0, gridTop + gridH / 2);
-      panelRoot.addChild(empty);
+      empty.position.set(contentW / 2, gridH / 2);
+      mount.addChild(empty);
     } else {
       for (let i = 0; i < n; i++) {
         const cell = createItemObtainRewardCell(entries[i]!, { qtyFontSize: 26 });
@@ -403,47 +306,23 @@ export class LevelUpPopup extends PIXI.Container {
         const c = i % cols;
         cell.position.set(
           gridLeft + c * (CELL + GAP) + CELL / 2,
-          gridTop + r * (CELL + GAP) + CELL / 2,
+          r * (CELL + GAP) + CELL / 2,
         );
-        panelRoot.addChild(cell);
+        mount.addChild(cell);
       }
     }
 
     const hint = new PIXI.Text('点击空白处关闭', {
-      fontSize: 14,
+      fontSize: 15,
       fill: COLORS.TEXT_LIGHT,
       fontFamily: FONT_FAMILY,
     });
-    hint.anchor.set(0.5, 1);
-    hint.position.set(0, hy - 16);
-    hint.eventMode = 'static';
-    hint.on('pointertap', (e: PIXI.FederatedPointerEvent) => e.stopPropagation());
-    panelRoot.addChild(hint);
+    hint.anchor.set(0.5, 0);
+    hint.position.set(contentW / 2, gridH + HINT_GAP);
+    hint.eventMode = 'none';
+    mount.addChild(hint);
 
-    const closeBtn = new PIXI.Container();
-    const cr = 16;
-    const cbgClose = new PIXI.Graphics();
-    cbgClose.beginFill(0xe57373, 0.95);
-    cbgClose.drawCircle(0, 0, cr);
-    cbgClose.endFill();
-    cbgClose.lineStyle(2, 0xffffff, 0.92);
-    const arm = 6;
-    cbgClose.moveTo(-arm, -arm);
-    cbgClose.lineTo(arm, arm);
-    cbgClose.moveTo(arm, -arm);
-    cbgClose.lineTo(-arm, arm);
-    closeBtn.addChild(cbgClose);
-    closeBtn.position.set(hx - 22, -hy + 26);
-    closeBtn.eventMode = 'static';
-    closeBtn.cursor = 'pointer';
-    closeBtn.hitArea = new PIXI.Circle(0, 0, cr + 10);
-    closeBtn.on('pointertap', (e: PIXI.FederatedPointerEvent) => {
-      e.stopPropagation();
-      this._dismiss();
-    });
-    panelRoot.addChild(closeBtn);
-
-    this.addChild(panelRoot);
+    this.addChild(frame.root);
   }
 
   // ── 新功能解锁卡片区（仅 feature/shop/map；tool/cosmetic 已在物品奖励区出现；affinity 已退场，客人会自然出现） ────

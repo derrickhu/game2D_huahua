@@ -16,6 +16,7 @@ import { TweenManager, Ease } from '@/core/TweenManager';
 import { CollectionManager, CollectionCategory } from '@/managers/CollectionManager';
 import { Category, FoodLine, type ItemDef, ITEM_DEFS } from '@/config/ItemConfig';
 import { TextureCache } from '@/utils/TextureCache';
+import { createSilhouetteSprite } from '@/gameobjects/ui/kit/Silhouette';
 import { attachCanvasMoveUp, type TouchCanvasLike } from '@/utils/canvasInteraction';
 import { RewardFlyCoordinator } from '@/core/RewardFlyCoordinator';
 import { DESIGN_WIDTH, FONT_FAMILY, COLORS } from '@/config/Constants';
@@ -399,8 +400,20 @@ export class CollectionPanel extends PIXI.Container {
       nameText.position.set(cx, y + inset + cardSize + 3);
       this._scrollContainer.addChild(nameText);
     } else {
-      const placeholderTex = TextureCache.get('collection_item_placeholder_nb2');
-      if (placeholderTex) {
+      // 未发现：浅底 + 物品剪影（只用 tint）；物品图未就绪时回退原占位贴图
+      const silhouette = createSilhouetteSprite(TextureCache.get(def.icon), cardSize - 16);
+      const placeholderTex = silhouette ? null : TextureCache.get('collection_item_placeholder_nb2');
+      if (silhouette) {
+        const cardBg = new PIXI.Graphics();
+        cardBg.beginFill(0xF3EEF8, 0.85);
+        cardBg.drawRoundedRect(x + inset, y + inset, cardSize, cardSize, 10);
+        cardBg.endFill();
+        cardBg.lineStyle(1.5, 0xD9CCE8, 0.7);
+        cardBg.drawRoundedRect(x + inset, y + inset, cardSize, cardSize, 10);
+        this._scrollContainer.addChild(cardBg);
+        silhouette.position.set(cx, cy);
+        this._scrollContainer.addChild(silhouette);
+      } else if (placeholderTex) {
         const sprite = new PIXI.Sprite(placeholderTex);
         const sc = Math.min(size / sprite.texture.width, size / sprite.texture.height);
         sprite.scale.set(sc);

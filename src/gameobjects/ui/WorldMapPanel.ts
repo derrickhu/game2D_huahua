@@ -27,6 +27,7 @@ import {
 } from '@/config/WorldMapConfig';
 import { WishingFountainMapFxLayer } from '@/gameobjects/ui/WishingFountainMapFxLayer';
 import { createSmallNameLockIcon } from '@/gameobjects/ui/mysteryCardPlaceholder';
+import { UI_COLORS } from '@/gameobjects/ui/kit/UITheme';
 
 const FRICTION = 0.92;
 const MIN_VELOCITY = 0.4;
@@ -468,14 +469,19 @@ export class WorldMapPanel extends PIXI.Container {
     namePlate.eventMode = 'none';
     namePlate.y = namePlateY;
     const mapLabel = new PIXI.Text(node.label, {
-      fontSize: 18, fill: 0xFFFFFF, fontFamily: FONT_FAMILY, fontWeight: 'bold',
-      stroke: 0x2C2419, strokeThickness: 3,
+      fontSize: 18, fill: UI_COLORS.TEXT_DARK, fontFamily: FONT_FAMILY, fontWeight: 'bold',
+      stroke: UI_COLORS.STROKE_CREAM, strokeThickness: 2,
     });
     mapLabel.anchor.set(0, 0);
     mapLabel.eventMode = 'none';
     const mapLockAfterName = createSmallNameLockIcon(240, 140);
     mapLockAfterName.visible = false;
     mapLockAfterName.eventMode = 'none';
+    // 奶油色名牌底（面板 DNA），尺寸在 _layoutMapNodeNameRow 里随文字和锁图标重画
+    const plateBg = new PIXI.Graphics();
+    plateBg.eventMode = 'none';
+    (namePlate as any)._plateBg = plateBg;
+    namePlate.addChild(plateBg);
     namePlate.addChild(mapLabel);
     namePlate.addChild(mapLockAfterName);
     (c as any)._namePlate = namePlate;
@@ -732,14 +738,29 @@ export class WorldMapPanel extends PIXI.Container {
   ): void {
     const gap = 6;
     lockAfter.visible = showLock;
+    let totalW = label.width;
     if (showLock) {
       lockAfter.position.set(label.width + gap, label.height * 0.5);
       const lb = lockAfter.getLocalBounds();
       const lockW = Math.max(lb.width, 12);
-      const totalW = label.width + gap + lockW;
-      namePlate.pivot.set(totalW * 0.5, 0);
-    } else {
-      namePlate.pivot.set(label.width * 0.5, 0);
+      totalW = label.width + gap + lockW;
+    }
+    namePlate.pivot.set(totalW * 0.5, 0);
+
+    const plateBg = (namePlate as any)._plateBg as PIXI.Graphics | undefined;
+    if (plateBg && !plateBg.destroyed) {
+      const padX = 12;
+      const padY = 3;
+      const h = label.height + padY * 2;
+      plateBg.clear();
+      plateBg.beginFill(0x4c2f4f, 0.18);
+      plateBg.drawRoundedRect(-padX + 1, -padY + 3, totalW + padX * 2, h, h / 2);
+      plateBg.endFill();
+      plateBg.beginFill(UI_COLORS.CREAM, 0.94);
+      plateBg.drawRoundedRect(-padX, -padY, totalW + padX * 2, h, h / 2);
+      plateBg.endFill();
+      plateBg.lineStyle(2, UI_COLORS.RIM_LAVENDER, 0.95);
+      plateBg.drawRoundedRect(-padX, -padY, totalW + padX * 2, h, h / 2);
     }
   }
 
@@ -1165,25 +1186,26 @@ export class WorldMapPanel extends PIXI.Container {
     const btnH = 42;
     const btnR = 21;
     const shadow = new PIXI.Graphics();
-    shadow.beginFill(0x000000, 0.26);
-    shadow.drawRoundedRect(-btnW / 2 - 8, -btnH / 2 - 8, btnW + 16, btnH + 16, btnR + 8);
+    shadow.beginFill(0x4c2f4f, 0.22);
+    shadow.drawRoundedRect(-btnW / 2 + 1, -btnH / 2 + 4, btnW, btnH, btnR);
     shadow.endFill();
     this._closeBtn.addChild(shadow);
 
+    // 面板 DNA：奶油底 + 薰衣草紫描边 + 深棕字（原深绿灰半透明胶囊与地图插画反差过大）
     const bg = new PIXI.Graphics();
-    bg.beginFill(0x3C4A38, 0.82);
+    bg.beginFill(UI_COLORS.CREAM, 0.97);
     bg.drawRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, btnR);
     bg.endFill();
-    bg.lineStyle(2, 0xFFF8F0, 0.95);
+    bg.lineStyle(3, UI_COLORS.RIM_LAVENDER, 1);
     bg.drawRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, btnR);
     this._closeBtn.addChild(bg);
 
     const label = new PIXI.Text('返回', {
       fontSize: 20,
       fontWeight: 'bold',
-      fill: 0xFFF8F0,
+      fill: UI_COLORS.TEXT_DARK,
       fontFamily: FONT_FAMILY,
-      stroke: 0x2C2419,
+      stroke: UI_COLORS.STROKE_CREAM,
       strokeThickness: 2,
     });
     label.anchor.set(0.5);
@@ -1215,17 +1237,18 @@ export class WorldMapPanel extends PIXI.Container {
     this._regionPicker.cursor = 'pointer';
 
     const shadow = new PIXI.Graphics();
-    shadow.beginFill(0x000000, 0.22);
-    shadow.drawRoundedRect(-pillW / 2 - 6, -pillH / 2 - 4, pillW + 12, pillH + 12, radius + 6);
+    shadow.beginFill(0x4c2f4f, 0.2);
+    shadow.drawRoundedRect(-pillW / 2 + 1, -pillH / 2 + 4, pillW, pillH, radius);
     shadow.endFill();
     shadow.eventMode = 'none';
     this._regionPicker.addChild(shadow);
 
+    // 与「返回」同一行：同款奶油底 + 薰衣草紫描边
     const bg = new PIXI.Graphics();
-    bg.beginFill(0x3C4A38, 0.9);
+    bg.beginFill(UI_COLORS.CREAM, 0.97);
     bg.drawRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, radius);
     bg.endFill();
-    bg.lineStyle(2, 0xFFF8F0, 0.95);
+    bg.lineStyle(3, UI_COLORS.RIM_LAVENDER, 1);
     bg.drawRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, radius);
     bg.eventMode = 'none';
     this._regionPicker.addChild(bg);
@@ -1233,9 +1256,9 @@ export class WorldMapPanel extends PIXI.Container {
     this._regionLabel = new PIXI.Text(getWorldMapRegion(this._activeRegionId).name, {
       fontSize: 22,
       fontWeight: 'bold',
-      fill: 0xFFF8F0,
+      fill: UI_COLORS.TEXT_DARK,
       fontFamily: FONT_FAMILY,
-      stroke: 0x2C2419,
+      stroke: UI_COLORS.STROKE_CREAM,
       strokeThickness: 2,
     });
     this._regionLabel.anchor.set(0.5);
@@ -1291,7 +1314,7 @@ export class WorldMapPanel extends PIXI.Container {
 
     const chevron = this._regionChevron;
     chevron.clear();
-    chevron.beginFill(0xFFF8F0);
+    chevron.beginFill(UI_COLORS.TEXT_MUTED);
     if (this._regionMenuOpen) {
       chevron.moveTo(-7, 3);
       chevron.lineTo(7, 3);

@@ -1,9 +1,11 @@
 /**
- * 装修 / 房间风格 / 换装卡：条件未达成时的统一占位（方框 + 浅问号 + 名称行小锁）
+ * 装修 / 房间风格 / 换装卡：条件未达成时的统一占位（方框 + 剪影或浅问号 + 名称行小锁）。
+ * 传入 silhouetteTexture 且贴图已就绪时画剪影（只用 tint，不走 filter）；否则保持问号。
  */
 import * as PIXI from 'pixi.js';
 import { FONT_FAMILY } from '@/config/Constants';
 import { TextureCache } from '@/utils/TextureCache';
+import { createSilhouetteSprite } from '@/gameobjects/ui/kit/Silhouette';
 
 const GOLD_LINE = 0xe8c078;
 
@@ -12,16 +14,23 @@ export function addMysteryCardPlaceholder(
   cw: number,
   cardBaseW: number,
   maxBox: number,
+  silhouetteTexture?: PIXI.Texture | null,
 ): void {
   const side = Math.round(maxBox * 0.88);
   const half = side * 0.5;
   const rr = Math.max(5, Math.round((7 * cw) / cardBaseW));
+  const silhouette = createSilhouetteSprite(silhouetteTexture, side * 0.86);
   const g = new PIXI.Graphics();
-  g.lineStyle(2.2, GOLD_LINE, 0.9);
+  g.lineStyle(2.2, GOLD_LINE, silhouette ? 0.55 : 0.9);
   g.beginFill(0xfff5f0, 0.96);
   g.drawRoundedRect(-half, -half, side, side, rr);
   g.endFill();
   parent.addChild(g);
+
+  if (silhouette) {
+    parent.addChild(silhouette);
+    return;
+  }
 
   const qFont = Math.max(30, Math.round((54 * cw) / cardBaseW));
   const q = new PIXI.Text('?', {

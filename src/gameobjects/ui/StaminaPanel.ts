@@ -1,7 +1,7 @@
 /**
  * 体力购买面板 - 顶栏「+」或体力不足时弹出
  *
- * 壳体：`flower_egg_reward_bg` + `item_info_title_ribbon`（`FlowerEggModalFrame`）。
+ * 壳体：UI Kit 标准面板壳（`FlowerEggModalFrame` → `createStandardPanelShell`）。
  * **左右两列**：各列外包一层圆角框以免混淆；上为体力图标+角标，下左为钻石价、下右为广告获取恢复+次数。
  */
 import * as PIXI from 'pixi.js';
@@ -11,6 +11,7 @@ import { TweenManager, Ease } from '@/core/TweenManager';
 import { ToastMessage } from './ToastMessage';
 import { COLORS, DESIGN_WIDTH, FONT_FAMILY } from '@/config/Constants';
 import { createFlowerEggModalFrame } from '@/gameobjects/ui/FlowerEggModalFrame';
+import { isStandardShellArtReady } from '@/gameobjects/ui/kit/StandardPanelShell';
 import { TextureCache } from '@/utils/TextureCache';
 import { AdManager, AdScene } from '@/managers/AdManager';
 import { SaveManager } from '@/managers/SaveManager';
@@ -54,6 +55,8 @@ export class StaminaPanel extends PIXI.Container {
   private _rightHead!: PIXI.Container;
   private _adQuotaText!: PIXI.Text;
   private _isOpen = false;
+  /** 构造时 CDN 壳图可能未到，用的是代码兜底；打开时若图已就绪则重建一次 */
+  private _frameUsesArt = false;
 
   constructor() {
     super();
@@ -66,6 +69,10 @@ export class StaminaPanel extends PIXI.Container {
   open(_neededStamina?: number): void {
     if (this._isOpen) return;
     this._isOpen = true;
+    if (!this._frameUsesArt && isStandardShellArtReady()) {
+      this.removeChildren().forEach(child => child.destroy({ children: true }));
+      this._build();
+    }
     this.visible = true;
     this._refresh();
 
@@ -218,6 +225,7 @@ export class StaminaPanel extends PIXI.Container {
       onCloseTap: () => this.close(),
     });
     this._content = frame.root;
+    this._frameUsesArt = frame.usesArt;
     this.addChild(this._content);
     const mount = frame.contentMount;
 

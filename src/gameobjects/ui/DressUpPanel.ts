@@ -19,6 +19,11 @@ import { TextureCache } from '@/utils/TextureCache';
 import { checkRequirement, requirementHintText } from '@/utils/UnlockChecker';
 import { ToastMessage } from './ToastMessage';
 import { addMysteryCardPlaceholder, createSmallNameLockIcon } from '@/gameobjects/ui/mysteryCardPlaceholder';
+import {
+  semanticButtonFallbackFill,
+  semanticButtonLabelStyle,
+  semanticButtonTexture,
+} from '@/gameobjects/ui/kit/SemanticButton';
 import { DESIGN_WIDTH, FONT_FAMILY, COLORS } from '@/config/Constants';
 
 /** 壳体锚点：相对壳图宽/高的比例或壳图 px，经 scale 映射到屏幕 */
@@ -482,8 +487,9 @@ export class DressUpPanel extends PIXI.Container {
       strokeThickness: 2,
     };
 
-    const key = mode === 'equipped' ? 'deco_card_btn_1' : mode === 'locked' ? 'deco_card_btn_2' : 'deco_card_btn_3';
-    const tex = TextureCache.get(key);
+    const key = mode === 'equipped' ? 'deco_card_btn_1' : 'deco_card_btn_3';
+    // 锁定态不可操作：米灰禁用钮；贴图未到时走下方代码兜底同色
+    const tex = mode === 'locked' ? semanticButtonTexture('disabled') : TextureCache.get(key);
     const pillCenterY = (btnHScaled: number) => btnTop + btnHScaled / 2;
 
     if (tex?.width) {
@@ -527,7 +533,7 @@ export class DressUpPanel extends PIXI.Container {
         price.position.set(xLeft + price.width / 2, 0);
         card.addChild(row);
       } else {
-        const lockStyle = mode === 'locked' ? { ...labelStyle, fontSize: 13 } : labelStyle;
+        const lockStyle = mode === 'locked' ? semanticButtonLabelStyle('disabled', 13) : labelStyle;
         const label = new PIXI.Text(line, lockStyle as any);
         label.anchor.set(0.5, 0.5);
         label.position.set(cw / 2, cy);
@@ -537,7 +543,7 @@ export class DressUpPanel extends PIXI.Container {
       const btnW = Math.min(maxBtnW, 100);
       const btnH = targetH;
       const btnY = btnTop;
-      const color = mode === 'equipped' ? 0xbb88dd : mode === 'locked' ? 0xf0a030 : mode === 'ready' ? COLORS.BUTTON_PRIMARY : 0x4caf50;
+      const color = mode === 'equipped' ? 0xbb88dd : mode === 'locked' ? semanticButtonFallbackFill('disabled') : mode === 'ready' ? COLORS.BUTTON_PRIMARY : 0x4caf50;
       const g = new PIXI.Graphics();
       g.beginFill(color);
       g.drawRoundedRect(cw / 2 - btnW / 2, btnY, btnW, btnH, btnH / 2);
@@ -576,7 +582,12 @@ export class DressUpPanel extends PIXI.Container {
         card.addChild(row);
       } else {
         const fs = mode === 'locked' ? 12 : 14;
-        const t = new PIXI.Text(line, { fontSize: fs, fill: 0xffffff, fontFamily: FONT_FAMILY, fontWeight: 'bold' });
+        const t = new PIXI.Text(
+          line,
+          mode === 'locked'
+            ? (semanticButtonLabelStyle('disabled', fs) as PIXI.ITextStyle)
+            : { fontSize: fs, fill: 0xffffff, fontFamily: FONT_FAMILY, fontWeight: 'bold' },
+        );
         t.anchor.set(0.5, 0.5);
         t.position.set(cw / 2, cy);
         card.addChild(t);
@@ -680,7 +691,13 @@ export class DressUpPanel extends PIXI.Container {
     if (!showPortrait) {
       const mysteryWrap = new PIXI.Container();
       mysteryWrap.position.set(cw / 2, portraitCy);
-      addMysteryCardPlaceholder(mysteryWrap, cw, CARD_BASE_W, Math.min(maxPortraitW, maxPortraitH));
+      addMysteryCardPlaceholder(
+        mysteryWrap,
+        cw,
+        CARD_BASE_W,
+        Math.min(maxPortraitW, maxPortraitH),
+        TextureCache.get(getOwnerChibiTextureKey(outfit.id)),
+      );
       card.addChild(mysteryWrap);
     } else {
       const chibiTex = TextureCache.get(getOwnerChibiTextureKey(outfit.id));

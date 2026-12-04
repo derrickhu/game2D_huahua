@@ -11,6 +11,7 @@ import { TweenManager, Ease } from '@/core/TweenManager';
 import { DESIGN_WIDTH, FONT_FAMILY, COLORS } from '@/config/Constants';
 import { TextureCache } from '@/utils/TextureCache';
 import { createAdIcon, createFreeAdBadge } from '@/gameobjects/ui/AdBadge';
+import { semanticButtonLabelStyle, semanticButtonTexture } from '@/gameobjects/ui/kit/SemanticButton';
 import { CurrencyManager } from '@/managers/CurrencyManager';
 import { MerchShopManager, type MerchSlotSnapshot } from '@/managers/MerchShopManager';
 import { AdEntitlementManager, DailyAdEntitlement } from '@/managers/AdEntitlementManager';
@@ -904,7 +905,8 @@ export class MerchShopPanel extends PIXI.Container {
     const maxBtnW = cell.btnMaxW;
     const targetH = cell.btnTargetH;
     const btnTexKey = soldOut ? 'deco_card_btn_2' : 'deco_card_btn_3';
-    const btnTex = TextureCache.get(btnTexKey);
+    // 售罄不可操作：优先米灰禁用钮，未加载时沿用旧图
+    const btnTex = (soldOut ? semanticButtonTexture('disabled') : null) ?? TextureCache.get(btnTexKey);
 
     if (btnTex?.width) {
       sp.texture = btnTex;
@@ -917,7 +919,10 @@ export class MerchShopPanel extends PIXI.Container {
       overlay.position.set(0, -scaledH * 0.5);
 
       if (soldOut) {
-        const t = new PIXI.Text('售罄', labelStyle as any);
+        const soldOutStyle = semanticButtonTexture('disabled')
+          ? { ...(semanticButtonLabelStyle('disabled') as any), fontSize: (labelStyle as any).fontSize }
+          : labelStyle;
+        const t = new PIXI.Text('售罄', soldOutStyle as any);
         t.anchor.set(0.5);
         overlay.addChild(t);
       } else {

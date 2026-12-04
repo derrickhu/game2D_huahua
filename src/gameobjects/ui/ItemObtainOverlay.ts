@@ -22,6 +22,7 @@ import {
 } from '@/utils/WorkshopBlueprintDisplay';
 import { TextureCache } from '@/utils/TextureCache';
 import { captureContainerShareImageUrl } from '@/utils/shareSnapshot';
+import { startBreathPulse } from '@/gameobjects/ui/kit/Pulse';
 
 /**
  * board_item：进收纳盒/棋盘的棋子，数量用 ×N；
@@ -386,12 +387,12 @@ export function layoutObtainStyleRewardBlock(
   }
 
   const hint = new PIXI.Text('点击继续', {
-    fontSize: 18,
+    fontSize: 22,
     fill: 0xfff8e7,
     fontFamily: FONT_FAMILY,
     fontWeight: 'bold',
     stroke: 0x4e342e,
-    strokeThickness: 2,
+    strokeThickness: 3,
     dropShadow: true,
     dropShadowColor: 0x1a0f0a,
     dropShadowAlpha: 0.45,
@@ -402,6 +403,8 @@ export function layoutObtainStyleRewardBlock(
   hint.position.set(W / 2, gridTop + gridH + GAP_GRID_HINT);
   hint.eventMode = 'none';
   content.addChild(hint);
+  // 呼吸提示：弹层销毁或被移出时自动停止
+  startBreathPulse(hint);
 
   return { boardItemSlots };
 }
