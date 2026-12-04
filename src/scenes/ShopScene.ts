@@ -269,6 +269,17 @@ export class ShopScene implements Scene {
   private _dayNightBtnBg: PIXI.Graphics | null = null;
   private _dayNightBtnIcon: PIXI.Graphics | null = null;
   private _dayNightBtnLabel: PIXI.Text | null = null;
+  /** 昼夜开关美术版：天空轨道（白天/星夜交叉淡入淡出）+ 太阳/月亮旋钮（左右滑动） */
+  private _dayNightArt: {
+    root: PIXI.Container;
+    trackDay: PIXI.Sprite;
+    trackNight: PIXI.Sprite;
+    knob: PIXI.Container;
+    sun: PIXI.Sprite;
+    moon: PIXI.Sprite;
+    knobXDay: number;
+    knobXNight: number;
+  } | null = null;
   private _activityBtns: Map<string, { container: PIXI.Container; redDot: PIXI.Graphics }> = new Map();
 
   // ── 编辑模式相关 ──
@@ -2067,7 +2078,7 @@ export class ShopScene implements Scene {
       });
       if (!this._dayNight) return;
       const next = this._dayNight.toggle();
-      this._refreshDayNightToggleBtnVisual();
+      this._refreshDayNightToggleBtnVisual(true);
       if (next === 'night') {
         if (this._dayNight.activeLightCount > 0) {
           ToastMessage.show('已切换为星夜模式 ✨');
@@ -2093,7 +2104,93 @@ export class ShopScene implements Scene {
     this._dayNightBtn.position.set(cx, cy);
   }
 
-  private _refreshDayNightToggleBtnVisual(): void {
+  /** 美术版开关贴图是否全部就绪（主包，启动即有；未就绪时回退程序绘制胶囊） */
+  private _ensureDayNightArt(): boolean {
+    if (this._dayNightArt) return true;
+    const btn = this._dayNightBtn;
+    const tDay = TextureCache.get('daynight_track_day');
+    const tNight = TextureCache.get('daynight_track_night');
+    const kSun = TextureCache.get('daynight_knob_sun');
+    const kMoon = TextureCache.get('daynight_knob_moon');
+    if (!btn || !tDay?.width || !tNight?.width || !kSun?.width || !kMoon?.width) return false;
+
+    const TW = 108;
+    const TH = Math.round((TW * tDay.height) / tDay.width);
+    const KS = Math.round(TH * 1.12);
+    const root = new PIXI.Container();
+    const mkTrack = (tex: PIXI.Texture): PIXI.Sprite => {
+      const sp = new PIXI.Sprite(tex);
+      sp.anchor.set(0.5);
+      sp.width = TW;
+      sp.height = TH;
+      root.addChild(sp);
+      return sp;
+    };
+    const trackDay = mkTrack(tDay);
+    const trackNight = mkTrack(tNight);
+    const knob = new PIXI.Container();
+    root.addChild(knob);
+    const mkKnob = (tex: PIXI.Texture): PIXI.Sprite => {
+      const sp = new PIXI.Sprite(tex);
+      sp.anchor.set(0.5);
+      sp.width = KS;
+      sp.height = KS;
+      knob.addChild(sp);
+      return sp;
+    };
+    const sun = mkKnob(kSun);
+    const moon = mkKnob(kMoon);
+    const inset = TH / 2 - 1;
+    this._dayNightArt = {
+      root, trackDay, trackNight, knob, sun, moon,
+      knobXDay: -TW / 2 + inset,
+      knobXNight: TW / 2 - inset,
+    };
+    btn.addChild(root);
+    btn.hitArea = new PIXI.Rectangle(-TW / 2 - 8, -KS / 2 - 6, TW + 16, KS + 12);
+    // 美术版不再显示程序绘制胶囊与文字
+    if (this._dayNightBtnBg) this._dayNightBtnBg.visible = false;
+    if (this._dayNightBtnIcon) this._dayNightBtnIcon.visible = false;
+    if (this._dayNightBtnLabel) this._dayNightBtnLabel.visible = false;
+    return true;
+  }
+
+  private _refreshDayNightToggleBtnVisual(animate = false): void {
+    if (this._dayNight && this._ensureDayNightArt()) {
+      const art = this._dayNightArt!;
+      const isNight = this._dayNight.isNight;
+      const toX = isNight ? art.knobXNight : art.knobXDay;
+      const targets = [art.knob, art.trackDay, art.trackNight, art.sun, art.moon];
+      for (const t of targets) TweenManager.cancelTarget(t);
+      if (!animate) {
+        art.knob.x = toX;
+        art.knob.rotation = 0;
+        art.trackDay.alpha = isNight ? 0 : 1;
+        art.trackNight.alpha = isNight ? 1 : 0;
+        art.sun.alpha = isNight ? 0 : 1;
+        art.moon.alpha = isNight ? 1 : 0;
+        return;
+      }
+      const dur = 0.36;
+      // 旋钮滚动：平移 + 自转一圈（向右顺时针、向左逆时针）
+      art.knob.rotation = 0;
+      TweenManager.to({
+        target: art.knob,
+        props: { x: toX, rotation: isNight ? Math.PI * 2 : -Math.PI * 2 },
+        duration: dur,
+        ease: Ease.easeOutBack,
+        onComplete: () => { art.knob.rotation = 0; },
+      });
+      TweenManager.to({ target: art.trackDay, props: { alpha: isNight ? 0 : 1 }, duration: dur, ease: Ease.easeInOutQuad });
+      TweenManager.to({ target: art.trackNight, props: { alpha: isNight ? 1 : 0 }, duration: dur, ease: Ease.easeInOutQuad });
+      TweenManager.to({ target: art.sun, props: { alpha: isNight ? 0 : 1 }, duration: dur * 0.8, ease: Ease.easeInOutQuad });
+      TweenManager.to({ target: art.moon, props: { alpha: isNight ? 1 : 0 }, duration: dur * 0.8, ease: Ease.easeInOutQuad });
+      return;
+    }
+    this._refreshDayNightToggleBtnLegacy();
+  }
+
+  private _refreshDayNightToggleBtnLegacy(): void {
     const bg = this._dayNightBtnBg;
     const icon = this._dayNightBtnIcon;
     const label = this._dayNightBtnLabel;

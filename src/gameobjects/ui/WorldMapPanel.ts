@@ -53,6 +53,12 @@ export class WorldMapPanel extends PIXI.Container {
   private _regionChevron!: PIXI.Graphics;
   private _regionMenu!: PIXI.Container;
   private _regionMenuOpen = false;
+  /** 顶部「返回 / 地图下拉」美术版：纹理就绪后替换程序绘制胶囊（未就绪时保留旧版兜底） */
+  private _closeBtnLegacy: PIXI.DisplayObject[] = [];
+  private _regionPickerLegacy: PIXI.DisplayObject[] = [];
+  private _headerArtApplied = false;
+  private _regionArrowSprite: PIXI.Sprite | null = null;
+  private _regionPlaqueH = 46;
   private _activeRegionId = WORLD_MAP_REGIONS[0].id;
   private _huayuanText!: PIXI.Text;
   private _staminaText!: PIXI.Text;
@@ -149,6 +155,7 @@ export class WorldMapPanel extends PIXI.Container {
         this._rebuildMapContent();
         this._refreshNodes();
         this._refreshHud();
+        this._refreshRegionPicker();
       }
     });
     AudioManager.play('world_map_open');
@@ -1210,6 +1217,7 @@ export class WorldMapPanel extends PIXI.Container {
     });
     label.anchor.set(0.5);
     this._closeBtn.addChild(label);
+    this._closeBtnLegacy = [shadow, bg, label];
 
     this._closeBtn.position.set(24 + btnW / 2, Game.safeTop + 96);
     this._closeBtn.zIndex = 4010;
@@ -1268,6 +1276,7 @@ export class WorldMapPanel extends PIXI.Container {
     this._regionChevron = new PIXI.Graphics();
     this._regionChevron.eventMode = 'none';
     this._regionPicker.addChild(this._regionChevron);
+    this._regionPickerLegacy = [shadow, bg, this._regionChevron];
 
     this._regionMenu = new PIXI.Container();
     this._regionMenu.y = pillH / 2 + 8;
@@ -1309,6 +1318,10 @@ export class WorldMapPanel extends PIXI.Container {
 
   private _refreshRegionPicker(): void {
     if (!this._regionLabel || !this._regionChevron || !this._regionMenu) return;
+    if (this._applyHeaderArt()) {
+      this._refreshRegionPickerArt();
+      return;
+    }
     const region = getWorldMapRegion(this._activeRegionId);
     this._regionLabel.text = region.name;
 
@@ -1410,6 +1423,165 @@ export class WorldMapPanel extends PIXI.Container {
       });
       menu.addChild(row);
     });
+  }
+
+  /**
+   * 顶部美术版切换（一次性）：圆形木框返回钮 + 木牌地名牌 + 粉紫圆形下拉钮。
+   * 返回 true 表示当前使用美术版。
+   */
+  private _applyHeaderArt(): boolean {
+    if (this._headerArtApplied) return true;
+    const keys = [
+      'worldmap_back_btn',
+      'worldmap_region_plaque',
+      'worldmap_region_arrow',
+      'worldmap_region_row',
+      'worldmap_region_row_selected',
+    ];
+    if (!keys.every((k) => !!TextureCache.get(k)?.width)) return false;
+    if (!this._closeBtn || !this._regionPicker) return false;
+    this._headerArtApplied = true;
+
+    // 返回：圆形木框箭头钮
+    for (const d of this._closeBtnLegacy) d.visible = false;
+    const BACK = 76;
+    const back = new PIXI.Sprite(TextureCache.get('worldmap_back_btn')!);
+    back.anchor.set(0.5);
+    back.width = BACK;
+    back.height = BACK;
+    this._closeBtn.addChild(back);
+    this._closeBtn.position.set(20 + BACK / 2, Game.safeTop + 122);
+    this._closeBtn.hitArea = new PIXI.Rectangle(-BACK / 2 - 8, -BACK / 2 - 8, BACK + 16, BACK + 16);
+
+    // 地名牌：木牌底 + 右侧圆形下拉钮
+    for (const d of this._regionPickerLegacy) d.visible = false;
+    const plaqueTex = TextureCache.get('worldmap_region_plaque')!;
+    const PW = 340;
+    const PH = Math.round((PW * plaqueTex.height) / plaqueTex.width);
+    this._regionPlaqueH = PH;
+    // 木牌较高：整行下移，避免压到顶部货币栏
+    this._regionPicker.y = Game.safeTop + 122;
+    const plaque = new PIXI.Sprite(plaqueTex);
+    plaque.anchor.set(0.5);
+    plaque.width = PW;
+    plaque.height = PH;
+    plaque.eventMode = 'none';
+    this._regionPicker.addChildAt(plaque, 0);
+    const arrow = new PIXI.Sprite(TextureCache.get('worldmap_region_arrow')!);
+    arrow.anchor.set(0.5);
+    const AS = Math.round(PH * 0.44);
+    arrow.width = AS;
+    arrow.height = AS;
+    arrow.position.set(PW * 0.43, 1);
+    arrow.eventMode = 'none';
+    this._regionPicker.addChild(arrow);
+    this._regionArrowSprite = arrow;
+    this._regionLabel.style.fill = 0x6b4434;
+    this._regionLabel.style.stroke = 0xfff8ea;
+    this._regionLabel.style.strokeThickness = 3;
+    this._regionLabel.style.fontSize = 24;
+    this._regionLabel.position.set(0, 0);
+    this._regionMenu.y = PH / 2 + 2;
+    // 菜单层须在木牌/下拉钮之上
+    this._regionPicker.setChildIndex(this._regionMenu, this._regionPicker.children.length - 1);
+    return true;
+  }
+
+  private _refreshRegionPickerArt(): void {
+    const region = getWorldMapRegion(this._activeRegionId);
+    this._regionLabel.text = region.name;
+    const arrow = this._regionArrowSprite;
+    if (arrow) {
+      TweenManager.cancelTarget(arrow);
+      TweenManager.to({
+        target: arrow,
+        props: { rotation: this._regionMenuOpen ? Math.PI : 0 },
+        duration: 0.2,
+        ease: Ease.easeOutQuad,
+      });
+    }
+
+    const PW = 340;
+    const PH = this._regionPlaqueH;
+    const menu = this._regionMenu;
+    for (const c of menu.removeChildren()) c.destroy({ children: true });
+    menu.visible = this._regionMenuOpen;
+    const rowTex = TextureCache.get('worldmap_region_row')!;
+    const rowSelTex = TextureCache.get('worldmap_region_row_selected')!;
+    const rowW = 360;
+    const rowH = Math.max(52, Math.round((rowW * rowTex.height) / rowTex.width));
+    const gap = 6;
+    const totalH = WORLD_MAP_REGIONS.length * rowH + (WORLD_MAP_REGIONS.length - 1) * gap;
+    this._regionPicker.hitArea = new PIXI.Rectangle(
+      -PW / 2,
+      -PH / 2,
+      PW,
+      PH + (this._regionMenuOpen ? 2 + totalH : 0),
+    );
+    if (!this._regionMenuOpen) return;
+
+    WORLD_MAP_REGIONS.forEach((item, index) => {
+      const row = new PIXI.Container();
+      row.y = index * (rowH + gap);
+      const selected = item.id === this._activeRegionId;
+      const locked = !this._isRegionUnlocked(item.id);
+      const bg = new PIXI.Sprite(selected ? rowSelTex : rowTex);
+      bg.anchor.set(0.5, 0);
+      bg.width = rowW;
+      bg.height = rowH;
+      bg.eventMode = 'none';
+      row.addChild(bg);
+      const text = new PIXI.Text(item.name, {
+        fontSize: 21,
+        fontWeight: 'bold',
+        fill: selected ? 0x3f6a34 : locked ? 0x9a8576 : 0x6b4434,
+        fontFamily: FONT_FAMILY,
+      });
+      text.eventMode = 'none';
+      if (locked && item.unlockLevel != null) {
+        text.anchor.set(0, 0.5);
+        const lock = createSmallNameLockIcon(220, 140);
+        lock.eventMode = 'none';
+        const hint = new PIXI.Text(`${item.unlockLevel}级解锁`, {
+          fontSize: 16,
+          fontWeight: 'bold',
+          fill: 0xa67b5b,
+          fontFamily: FONT_FAMILY,
+        });
+        hint.anchor.set(0, 0.5);
+        hint.eventMode = 'none';
+        const gapX = 6;
+        const lockW = 18;
+        const total = text.width + gapX + lockW + gapX + hint.width;
+        let x = -total / 2;
+        text.position.set(x, rowH / 2);
+        x += text.width + gapX;
+        lock.position.set(x, rowH / 2);
+        x += lockW + gapX;
+        hint.position.set(x, rowH / 2);
+        row.addChild(text, lock, hint);
+      } else {
+        text.anchor.set(0.5);
+        text.position.set(0, rowH / 2);
+        row.addChild(text);
+      }
+      row.eventMode = 'static';
+      row.cursor = 'pointer';
+      row.hitArea = new PIXI.Rectangle(-rowW / 2, 0, rowW, rowH);
+      row.on('pointerdown', (e: PIXI.FederatedPointerEvent) => {
+        e.stopPropagation();
+        const id = item.id;
+        setTimeout(() => this._selectRegion(id), 0);
+      });
+      menu.addChild(row);
+    });
+
+    // 展开：整列轻微下滑淡入
+    TweenManager.cancelTarget(menu);
+    menu.alpha = 0;
+    const y0 = PH / 2 + 2;
+    menu.y = y0 - 10;
+    TweenManager.to({ target: menu, props: { alpha: 1, y: y0 }, duration: 0.18, ease: Ease.easeOutQuad });
   }
 
   private _refreshHud(): void {

@@ -97,6 +97,11 @@ const MAIN_IMAGE_MAP: Record<string, string> = {
   icon_settings:  'images/ui/icon_settings.png',
   /** 微信游戏圈福利入口图标（四色圆环 + 樱花蝴蝶结，主包常驻） */
   icon_game_club_nb2: 'images/ui/icon_game_club_nb2.png',
+  /** 花店昼夜切换开关：天空轨道（白天/星夜）+ 太阳/月亮旋钮（主包，启动即可用） */
+  daynight_track_day: 'images/ui/daynight_track_day.png',
+  daynight_track_night: 'images/ui/daynight_track_night.png',
+  daynight_knob_sun: 'images/ui/daynight_knob_sun.png',
+  daynight_knob_moon: 'images/ui/daynight_knob_moon.png',
 
   // ---- 棋盘 & 场景背景 ----
   board_bg:       'images/ui/board_bg.png',
@@ -343,6 +348,12 @@ const PANELS_IMAGE_MAP: Record<string, string> = {
   /** 大地图蛋糕房立绘（钩子，后续接 sceneId） */
   worldmap_thumb_cake_shop: 'subpkg_panels/images/ui/worldmap_thumb_cake_shop.png',
   icon_worldmap: 'subpkg_panels/images/ui/icon_worldmap.png',
+  /** 大地图顶部：圆形木框返回钮 / 木牌地名牌 / 下拉圆钮 / 下拉行（常态、选中） */
+  worldmap_back_btn: 'subpkg_panels/images/ui/worldmap_back_btn.png',
+  worldmap_region_plaque: 'subpkg_panels/images/ui/worldmap_region_plaque.png',
+  worldmap_region_arrow: 'subpkg_panels/images/ui/worldmap_region_arrow.png',
+  worldmap_region_row: 'subpkg_panels/images/ui/worldmap_region_row.png',
+  worldmap_region_row_selected: 'subpkg_panels/images/ui/worldmap_region_row_selected.png',
   /** 大地图许愿喷泉双帧（水流动画） */
   worldmap_thumb_wishing_fountain_1: 'subpkg_panels/images/ui/worldmap_thumb_wishing_fountain_1.png',
   worldmap_thumb_wishing_fountain_2: 'subpkg_panels/images/ui/worldmap_thumb_wishing_fountain_2.png',
@@ -1566,6 +1577,11 @@ const TUTORIAL_DECO_KEYS = [
 
 /** 大地图节点用到的缩略图须在此列表：否则 open 前 preload 不等人齐，首帧易落成五边形占位 */
 const WORLDMAP_WARMUP_KEYS = [
+  'worldmap_back_btn',
+  'worldmap_region_plaque',
+  'worldmap_region_arrow',
+  'worldmap_region_row',
+  'worldmap_region_row_selected',
   'worldmap_bg',
   'worldmap_bg_tide_bay',
   'worldmap_house_flower_shop',
