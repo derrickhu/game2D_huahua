@@ -127,6 +127,7 @@ const C = {
 
 export class TopBar extends PIXI.Container {
   private _staminaText!: PIXI.Text;
+  private _staminaOverflowStyle = false;
   private _staminaTimer!: PIXI.Text;
   private _lastStaminaTimerText = '';
   /** 体力条内绿进度（内缩区域左上角为原点） */
@@ -927,6 +928,13 @@ export class TopBar extends PIXI.Container {
     const s = CurrencyManager.state;
     const cap = CurrencyManager.staminaCap;
     this._staminaText.text = `${s.stamina}/${cap}`;
+    // 体力溢出（超上限）用金字暖描边区分「额外体力」，避免 154/100 看起来像数据错误
+    const over = cap > 0 && s.stamina > cap;
+    if (this._staminaOverflowStyle !== over) {
+      this._staminaOverflowStyle = over;
+      this._staminaText.style.fill = over ? 0xFFE27A : C.TEXT_WHITE;
+      this._staminaText.style.stroke = over ? 0x8A4B12 : 0x3E2723;
+    }
     this._huayuanText.text = this._fmtNum(s.huayuan);
     this._diamondText.text = this._fmtNum(s.diamond);
     const barRatio = cap > 0 ? Math.min(1, s.stamina / cap) : 0;

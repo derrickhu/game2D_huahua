@@ -4,8 +4,15 @@
 import * as PIXI from 'pixi.js';
 import { BoardMetrics, COLORS } from '@/config/Constants';
 import { CellState, type KeyUnlockMode } from '@/config/BoardLayout';
+import { BOARD_COLS } from '@/config/LayoutPrimitives';
 import { createAdIcon } from '@/gameobjects/ui/AdBadge';
+import { startBreathPulse } from '@/gameobjects/ui/kit/Pulse';
+import { TweenManager } from '@/core/TweenManager';
 import { TextureCache } from '@/utils/TextureCache';
+
+/** 迷雾格：紧邻已开放/半露区域的「前沿」完整显示，深层降低对比形成纵深 */
+const FOG_FRONTIER_ALPHA = 1;
+const FOG_DEEP_ALPHA = 0.72;
 
 export class CellView extends PIXI.Container {
   readonly cellIndex: number;
@@ -22,6 +29,10 @@ export class CellView extends PIXI.Container {
   /** 拖拽中：与拿起物品同 id 的其他已解锁格，提示可合成 */
   private _mergePartnerHint = false;
   private _highlighted = false;
+  /** 迷雾格是否处于前沿（4 邻域存在 OPEN/PEEK） */
+  private _frontier = false;
+  /** 钥匙格呼吸的子节点（重绘前需取消 Tween） */
+  private _keyPulseTarget: PIXI.DisplayObject | null = null;
 
   constructor(cellIndex: number) {
     super();
@@ -69,6 +80,15 @@ export class CellView extends PIXI.Container {
     this._keyUnlockMode = mode;
     if (this._state === CellState.KEY) {
       this._redraw();
+    }
+  }
+
+  /** 仅影响 FOG 格的显示强度；由 BoardView 在 refresh 时按邻域计算 */
+  setFrontier(on: boolean): void {
+    if (this._frontier === on) return;
+    this._frontier = on;
+    if (this._fogOverlay && this._state === CellState.FOG) {
+      this._fogOverlay.alpha = on ? FOG_FRONTIER_ALPHA : FOG_DEEP_ALPHA;
     }
   }
 
@@ -132,8 +152,11 @@ export class CellView extends PIXI.Container {
     const r = Math.max(4, Math.round(cs * 0.055));
     this._bg.clear();
 
-    // 程序绘制一个更亮的奶油色格底，避免纯色白底在绿色棋盘上显灰。
-    this._bg.beginFill(0xFFFBEA, 0.98);
+    // 奶油格底：按 (row+col) 奇偶交替两档，形成极浅棋盘格节奏。
+    const col = this.cellIndex % BOARD_COLS;
+    const row = Math.floor(this.cellIndex / BOARD_COLS);
+    const fill = (row + col) % 2 === 0 ? COLORS.CELL_OPEN_FILL_A : COLORS.CELL_OPEN_FILL_B;
+    this._bg.beginFill(fill, 0.98);
     this._bg.lineStyle(1.5, 0xDCD7B8, 0.9);
     this._bg.drawRoundedRect(0.75, 0.75, cs - 1.5, cs - 1.5, r);
     this._bg.endFill();
@@ -162,8 +185,8 @@ export class CellView extends PIXI.Container {
       );
       this._bg.drawRoundedRect(0, 0, cs, cs, r);
       this._bg.endFill();
-      const ringW = 2.25;
-      const inset = ringW / 2;
+      const ringW = 2;
+      const inset = ringW / 2 + 1.5;
       this._bg.lineStyle(
         ringW,
         COLORS.CELL_ORDER_MATCH_RING,
@@ -172,10 +195,11 @@ export class CellView extends PIXI.Container {
       this._bg.drawRoundedRect(
         inset,
         inset,
-        cs - ringW,
-        cs - ringW,
+        cs - inset * 2,
+        cs - inset * 2,
         Math.max(3, r - Math.round(inset)),
       );
+      this._bg.lineStyle(0, 0, 0);
     }
 
     if (
@@ -188,7 +212,68 @@ export class CellView extends PIXI.Container {
       );
       this._bg.drawRoundedRect(0, 0, cs, cs, r);
       this._bg.endFill();
+      const ringW = 1.75;
+      const inset = ringW / 2 + 1.5;
+      this._bg.lineStyle(ringW, COLORS.CELL_MERGE_PARTNER_RING, COLORS.CELL_MERGE_PARTNER_RING_ALPHA);
+      this._bg.drawRoundedRect(inset, inset, cs - inset * 2, cs - inset * 2, Math.max(3, r - Math.round(inset)));
+      this._bg.lineStyle(0, 0, 0);
     }
+  }
+
+  /**
+   * 钥匙格右下角解锁方式角标（新版 `cell_key` 不再烘焙转发标，统一由代码叠加）：
+   * ad=激励视频图标；share=青色圆底转发箭头；huayuan=花愿图标（未加载则不显示）。
+   */
+  private _createKeyModeBadge(cs: number): PIXI.Container | null {
+    const inset = Math.max(2, Math.round(cs * 0.02));
+    if (this._keyUnlockMode === 'ad') {
+      const iconSize = Math.max(22, Math.round(cs * 0.28));
+      const adBadge = createAdIcon(iconSize);
+      if (adBadge instanceof PIXI.Sprite) {
+        adBadge.anchor.set(1, 1);
+      } else {
+        const b = adBadge.getLocalBounds();
+        adBadge.pivot.set(b.x + b.width, b.y + b.height);
+      }
+      adBadge.position.set(cs - inset, cs - inset);
+      return adBadge;
+    }
+    if (this._keyUnlockMode === 'share') {
+      const d = Math.max(20, Math.round(cs * 0.27));
+      const rad = d / 2;
+      const g = new PIXI.Graphics();
+      g.beginFill(0xFFFFFF, 1);
+      g.drawCircle(0, 0, rad);
+      g.endFill();
+      g.beginFill(0x3CC7B8, 1);
+      g.drawCircle(0, 0, rad - 2);
+      g.endFill();
+      // 转发箭头：弯杆 + 三角箭头（纯 Graphics）
+      const s = rad * 0.5;
+      g.lineStyle(Math.max(2, rad * 0.22), 0xFFFFFF, 1);
+      g.moveTo(-s * 0.9, s * 0.75);
+      g.quadraticCurveTo(-s * 0.85, -s * 0.15, s * 0.2, -s * 0.15);
+      g.lineStyle(0, 0, 0);
+      g.beginFill(0xFFFFFF, 1);
+      g.moveTo(s * 0.15, -s * 0.75);
+      g.lineTo(s * 0.95, -s * 0.15);
+      g.lineTo(s * 0.15, s * 0.45);
+      g.closePath();
+      g.endFill();
+      g.position.set(cs - inset - rad, cs - inset - rad);
+      return g;
+    }
+    if (this._keyUnlockMode === 'huayuan') {
+      const tex = TextureCache.get('icon_huayuan');
+      if (!tex?.width) return null;
+      const sp = new PIXI.Sprite(tex);
+      const target = Math.max(20, Math.round(cs * 0.28));
+      sp.scale.set(target / Math.max(tex.width, tex.height));
+      sp.anchor.set(1, 1);
+      sp.position.set(cs - inset, cs - inset);
+      return sp;
+    }
+    return null;
   }
 
   private _redraw(): void {
@@ -200,6 +285,11 @@ export class CellView extends PIXI.Container {
       this.removeChild(this._fogOverlay);
       this._fogOverlay.destroy({ children: true });
       this._fogOverlay = null;
+    }
+    if (this._keyPulseTarget) {
+      TweenManager.cancelTarget(this._keyPulseTarget);
+      TweenManager.cancelTarget(this._keyPulseTarget.scale);
+      this._keyPulseTarget = null;
     }
     if (this._keyIcon) {
       this.removeChild(this._keyIcon);
@@ -216,16 +306,16 @@ export class CellView extends PIXI.Container {
         sp.scale.set(scale);
         sp.anchor.set(0.5, 0.5);
         sp.position.set(cs / 2, cs / 2);
-        sp.alpha = 0.55;
-        sp.tint = 0xd0dce0;
         this._fogOverlay = sp;
       } else {
         const g = new PIXI.Graphics();
-        g.beginFill(0xD8CCBE, 0.5);
-        g.drawRoundedRect(4, 4, cs - 8, cs - 8, 6);
+        g.beginFill(0xDCC6A6, 1);
+        g.lineStyle(1.25, 0xB89C7A, 0.8);
+        g.drawRoundedRect(2, 2, cs - 4, cs - 4, Math.max(4, Math.round(cs * 0.08)));
         g.endFill();
         this._fogOverlay = g;
       }
+      this._fogOverlay.alpha = this._frontier ? FOG_FRONTIER_ALPHA : FOG_DEEP_ALPHA;
       this.addChild(this._fogOverlay);
     }
 
@@ -240,6 +330,7 @@ export class CellView extends PIXI.Container {
         sp.anchor.set(0.5, 0.5);
         sp.position.set(cs / 2, cs / 2);
         root.addChild(sp);
+        this._keyPulseTarget = sp;
       } else {
         const fallback = new PIXI.Text('钥', { fontSize: 18 });
         fallback.anchor.set(0.5, 0.5);
@@ -247,23 +338,21 @@ export class CellView extends PIXI.Container {
         root.addChild(fallback);
       }
 
-      if (this._keyUnlockMode === 'ad') {
-        /** 贴格角遮住 `cell_key` 底图右下角转发标；略小于先前版本以免喧宾夺主 */
-        const inset = Math.max(2, Math.round(cs * 0.015));
-        const iconSize = Math.max(22, Math.round(cs * 0.28));
-        const adBadge = createAdIcon(iconSize);
-        if (adBadge instanceof PIXI.Sprite) {
-          adBadge.anchor.set(1, 1);
-        } else {
-          const b = adBadge.getLocalBounds();
-          adBadge.pivot.set(b.x + b.width, b.y + b.height);
-        }
-        adBadge.position.set(cs - inset, cs - inset);
-        root.addChild(adBadge);
-      }
+      const badge = this._createKeyModeBadge(cs);
+      if (badge) root.addChild(badge);
 
       this._keyIcon = root;
       this.addChild(this._keyIcon);
+
+      if (this._keyPulseTarget) {
+        startBreathPulse(this._keyPulseTarget, {
+          minScale: 0.985,
+          maxScale: 1.025,
+          minAlpha: 1,
+          maxAlpha: 1,
+          halfPeriod: 1.1 + (this.cellIndex % 5) * 0.08,
+        });
+      }
     }
   }
 }

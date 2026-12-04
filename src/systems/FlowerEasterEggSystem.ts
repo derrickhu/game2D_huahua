@@ -32,6 +32,57 @@ function getUnlockRewards(_itemId: string, _def: ItemDef): UnlockRewards {
   return { huayuanReward: 0 };
 }
 
+/** 「新解锁」v2 美术（subpkg_panels，CDN）；未全部就绪时走旧版布局 */
+const UNLOCK_V2_FLOWER_KEYS = [
+  'unlock_v2_flower_pink',
+  'unlock_v2_flower_white',
+  'unlock_v2_flower_lavender',
+] as const;
+
+const UNLOCK_V2_KEYS = [
+  'unlock_v2_title_banner',
+  'unlock_v2_pedestal',
+  'unlock_v2_rays',
+  'unlock_v2_glow',
+  'unlock_v2_sparkle',
+  'unlock_v2_petal',
+  ...UNLOCK_V2_FLOWER_KEYS,
+] as const;
+
+function isUnlockV2Ready(): boolean {
+  return UNLOCK_V2_KEYS.every((k) => !!TextureCache.get(k)?.width);
+}
+
+/** 光效贴图为纯白 alpha，由 tint 给暖金色（不用 filter / blendMode） */
+const UNLOCK_RAYS_TINT = 0xFFE3A0;
+const UNLOCK_GLOW_TINT = 0xFFF0C8;
+const UNLOCK_SPARKLE_TINT = 0xFFF6D0;
+
+/**
+ * 弹窗内循环动画的生命周期：关闭/重建时 stop()，取消所有 Tween 并阻止再排队，
+ * 避免对已 destroy 的 Sprite 继续写属性。
+ */
+class UnlockAnim {
+  alive = true;
+  private _targets: object[] = [];
+
+  track<T extends object>(t: T): T {
+    this._targets.push(t);
+    return t;
+  }
+
+  ok(owner: PIXI.DisplayObject): boolean {
+    return this.alive && !owner.destroyed;
+  }
+
+  stop(): void {
+    if (!this.alive) return;
+    this.alive = false;
+    for (const t of this._targets) TweenManager.cancelTarget(t);
+    this._targets = [];
+  }
+}
+
 export class FlowerEasterEggSystem {
   private _parent: PIXI.Container;
   private _triggered: Set<string> = new Set();
@@ -107,6 +158,7 @@ export class FlowerEasterEggSystem {
       'flower_egg_title_banner',
       'flower_egg_card_bg',
       'flower_egg_btn_claim',
+      ...UNLOCK_V2_KEYS,
       def?.icon || itemId,
     ].filter(Boolean)));
   }
@@ -134,17 +186,23 @@ export class FlowerEasterEggSystem {
 
     // ---- 全屏遮罩 ----
     const mask = new PIXI.Graphics();
-    mask.beginFill(0x000000, 0.52);
+    // v2 无底卡，物品直接立在遮罩上：遮罩加深以托出主体
+    mask.beginFill(0x000000, isUnlockV2Ready() ? 0.66 : 0.52);
     mask.drawRect(0, 0, W, H);
     mask.endFill();
     mask.eventMode = 'static';
     overlay.addChild(mask);
 
-    // ---- 散落装饰粒子（樱花瓣 / 星星）----
-    this._addDecoParticles(overlay, W, H);
-
     const CARD_W = 380;
     const FRAME_PAD = 20;
+    const itemDef = ITEM_DEFS.get(itemId);
+    const anim = new UnlockAnim();
+    const animateIn = opts.animate !== false;
+
+    /** 旧版（v2 美术未就绪时兜底）：红彩带 + 花边卡 + 物品 + 名称 */
+    const buildLegacyTop = (): number => {
+    // ---- 散落装饰粒子（樱花瓣 / 星星）----
+    this._addDecoParticles(overlay, W, H);
 
     let curY = H * 0.155;
 
@@ -261,6 +319,13 @@ export class FlowerEasterEggSystem {
     overlay.addChild(nameText);
 
     curY = cardTop + cardH + 24;
+    return curY;
+    };
+
+    const usedV2 = isUnlockV2Ready();
+    let curY = usedV2
+      ? this._buildUnlockV2Top(overlay, W, H, itemId, displayName, anim, animateIn)
+      : buildLegacyTop();
 
     const rewardLayout = this._drawRewardSection(overlay, cx, curY, rewards, CARD_W, itemId);
     curY = rewardLayout.nextY;
@@ -268,8 +333,8 @@ export class FlowerEasterEggSystem {
     curY += 24;
 
     // ---- "收下奖励" 按钮 ----
-    const btnW = 200;
-    const btnH = 50;
+    const btnW = usedV2 ? 240 : 200;
+    const btnH = usedV2 ? 60 : 50;
     const btnY = curY;
     const btnClaimTex = TextureCache.get('flower_egg_btn_claim');
 
@@ -308,7 +373,7 @@ export class FlowerEasterEggSystem {
     }
 
     const btnText = new PIXI.Text(rewards.huayuanReward > 0 ? '收下奖励' : '知道了', {
-      fontSize: 20,
+      fontSize: usedV2 ? 24 : 20,
       fill: 0xFFFFFF,
       fontFamily: FONT_FAMILY,
       fontWeight: 'bold',
@@ -363,9 +428,10 @@ export class FlowerEasterEggSystem {
     }
 
     this._activeUnlockAssetUnsub = TextureCache.onKeysLoaded(
-      this._unlockPanelTextureKeys(itemId, def),
+      this._unlockPanelTextureKeys(itemId, itemDef),
       () => {
         if (!this._isShowing || this._activeUnlockClosing || overlay.destroyed) return;
+        anim.stop();
         TweenManager.cancelTarget(breathObj);
         TweenManager.cancelTarget(overlay);
         this._activeUnlockAssetUnsub?.();
@@ -391,6 +457,7 @@ export class FlowerEasterEggSystem {
         ease: Ease.easeInQuad,
         onComplete: () => {
           TweenManager.cancelTarget(breathObj);
+          anim.stop();
           this._parent.removeChild(overlay);
           overlay.destroy({ children: true });
           this._isShowing = false;
@@ -422,6 +489,318 @@ export class FlowerEasterEggSystem {
 
     btnWrap.on('pointerdown', closePanel);
     mask.on('pointerdown', closePanel);
+  }
+
+  /* ---- v2：标题彩带 + 物品直接立在遮罩上的花台 + 旋转光芒 + 环绕小花 + 闪星 + 飘落花瓣（无底卡） ---- */
+  private _buildUnlockV2Top(
+    overlay: PIXI.Container,
+    W: number,
+    H: number,
+    itemId: string,
+    displayName: string,
+    anim: UnlockAnim,
+    animateIn: boolean,
+  ): number {
+    const cx = W / 2;
+    const bannerTex = TextureCache.get('unlock_v2_title_banner')!;
+    const pedestalTex = TextureCache.get('unlock_v2_pedestal')!;
+    const raysTex = TextureCache.get('unlock_v2_rays')!;
+    const glowTex = TextureCache.get('unlock_v2_glow')!;
+    const sparkleTex = TextureCache.get('unlock_v2_sparkle')!;
+    const petalTex = TextureCache.get('unlock_v2_petal')!;
+    const flowerTexes = UNLOCK_V2_FLOWER_KEYS.map((k) => TextureCache.get(k)).filter(
+      (t): t is PIXI.Texture => !!t?.width,
+    );
+
+    // ---- 尺寸与纵向排布：彩带 → 物品+花台 → 名称 ----
+    const bannerW = 520;
+    const bannerH = Math.round((bannerW * bannerTex.height) / bannerTex.width);
+    const itemBox = 280;
+    const pedW = 300;
+    const pedH = Math.round((pedW * pedestalTex.height) / pedestalTex.width);
+    const blockH = bannerH + 40 + itemBox + pedH * 0.7 + 70 + 200; // 200：描述 + 按钮 + 提示
+    const top = Math.max(H * 0.1, (H - blockH) / 2);
+    const bannerY = top + bannerH / 2;
+    const itemCy = bannerY + bannerH / 2 + 40 + itemBox / 2;
+    const pedY = itemCy + itemBox * 0.4;
+    const nameY = pedY + pedH * 0.7 + 32;
+
+    // ---- 飘落花瓣（遮罩之上、主体之下）----
+    const petalLayer = new PIXI.Container();
+    overlay.addChild(petalLayer);
+    for (let i = 0; i < 12; i++) {
+      const p = anim.track(new PIXI.Sprite(petalTex));
+      p.anchor.set(0.5);
+      const sz = 16 + Math.random() * 14;
+      p.scale.set(sz / petalTex.width);
+      p.alpha = 0.75 + Math.random() * 0.25;
+      petalLayer.addChild(p);
+      const fall = (first: boolean): void => {
+        if (!anim.ok(p)) return;
+        const x0 = 20 + Math.random() * (W - 40);
+        p.position.set(x0, first ? Math.random() * H : -30);
+        p.rotation = Math.random() * Math.PI * 2;
+        const dur = (6 + Math.random() * 4) * (first ? (H - p.y) / H : 1);
+        TweenManager.to({
+          target: p,
+          props: {
+            y: H + 30,
+            x: x0 + (Math.random() - 0.5) * 120,
+            rotation: p.rotation + (Math.random() > 0.5 ? 1 : -1) * (2 + Math.random() * 2),
+          },
+          duration: Math.max(1.5, dur),
+          ease: Ease.linear,
+          onComplete: () => fall(false),
+        });
+      };
+      fall(true);
+    }
+
+    // ---- 主体组（光芒/光晕/花台/物品/小花/闪星/名称，整体弹入）----
+    const stage = anim.track(new PIXI.Container());
+    stage.position.set(cx, itemCy);
+    overlay.addChild(stage);
+    const pedLocal = pedY - itemCy;
+    const nameLocal = nameY - itemCy;
+
+    const rays = anim.track(new PIXI.Sprite(raysTex));
+    rays.anchor.set(0.5);
+    rays.tint = UNLOCK_RAYS_TINT;
+    rays.width = rays.height = 640;
+    rays.alpha = 0.55;
+    stage.addChild(rays);
+    this._spinForever(rays, 30, 1, anim);
+
+    const glow = anim.track(new PIXI.Sprite(glowTex));
+    glow.anchor.set(0.5);
+    glow.tint = UNLOCK_GLOW_TINT;
+    glow.width = glow.height = 380;
+    stage.addChild(glow);
+    this._pingPong(glow, { alpha: 0.6 }, { alpha: 0.95 }, 1.1, anim);
+
+    const pedestal = new PIXI.Sprite(pedestalTex);
+    pedestal.anchor.set(0.5, 0.3);
+    pedestal.width = pedW;
+    pedestal.height = pedH;
+    pedestal.position.set(0, pedLocal);
+    stage.addChild(pedestal);
+
+    // 环绕小花：围成椭圆花环（物品后半圈在物品之下，前半圈之上由添加顺序决定）
+    const ringBack = new PIXI.Container();
+    const ringFront = new PIXI.Container();
+    stage.addChild(ringBack);
+
+    const def = ITEM_DEFS.get(itemId);
+    const itemWrap = anim.track(new PIXI.Container());
+    stage.addChild(itemWrap);
+    stage.addChild(ringFront);
+    const cluster = def?.category === Category.CURRENCY ? createCurrencyIconCluster(def, itemBox) : null;
+    if (cluster) {
+      cluster.pivot.set(itemBox / 2, itemBox / 2);
+      itemWrap.addChild(cluster);
+    } else {
+      const tex = TextureCache.get(def ? def.icon : itemId);
+      if (tex?.width) {
+        const sp = new PIXI.Sprite(tex);
+        sp.anchor.set(0.5);
+        sp.scale.set(Math.min(itemBox / tex.width, itemBox / tex.height));
+        itemWrap.addChild(sp);
+      } else {
+        const ph = new PIXI.Text(displayName.charAt(0) || '?', {
+          fontSize: Math.round(itemBox * 0.5),
+          fontFamily: FONT_FAMILY,
+          fill: 0xfff8ea,
+        });
+        ph.anchor.set(0.5);
+        itemWrap.addChild(ph);
+      }
+    }
+
+    const FLOWER_N = flowerTexes.length ? 10 : 0;
+    const rx = 205;
+    const ry = 165;
+    for (let i = 0; i < FLOWER_N; i++) {
+      const ang = -Math.PI / 2 + (i / FLOWER_N) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const fx = Math.cos(ang) * rx * (0.92 + Math.random() * 0.16);
+      const fy = Math.sin(ang) * ry * (0.92 + Math.random() * 0.16) - 10;
+      const fTex = flowerTexes[i % flowerTexes.length];
+      const f = anim.track(new PIXI.Sprite(fTex));
+      f.anchor.set(0.5);
+      const fs = (36 + Math.random() * 18) / fTex.width;
+      f.position.set(fx, fy);
+      f.rotation = (Math.random() - 0.5) * 0.8;
+      (Math.sin(ang) > 0.2 ? ringFront : ringBack).addChild(f);
+      anim.track(f.scale);
+      if (animateIn) {
+        f.scale.set(0);
+        TweenManager.to({
+          target: f.scale,
+          props: { x: fs, y: fs },
+          duration: 0.4,
+          delay: 0.35 + i * 0.05,
+          ease: Ease.easeOutBack,
+          onComplete: () => this._pingPong(f, { rotation: f.rotation - 0.18 }, { rotation: f.rotation + 0.18 }, 1.4 + Math.random() * 0.6, anim),
+        });
+      } else {
+        f.scale.set(fs);
+        this._pingPong(f, { rotation: f.rotation - 0.18 }, { rotation: f.rotation + 0.18 }, 1.4 + Math.random() * 0.6, anim);
+      }
+    }
+
+    // 闪星
+    for (let i = 0; i < 7; i++) {
+      const s = anim.track(new PIXI.Sprite(sparkleTex));
+      s.anchor.set(0.5);
+      s.tint = UNLOCK_SPARKLE_TINT;
+      stage.addChild(s);
+      anim.track(s.scale);
+      s.scale.set(0);
+      const base = (20 + Math.random() * 22) / sparkleTex.width;
+      const twinkle = (delay: number): void => {
+        if (!anim.ok(s)) return;
+        const ang = Math.random() * Math.PI * 2;
+        const rad = itemBox * (0.35 + Math.random() * 0.35);
+        s.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.85 - 10);
+        s.scale.set(0);
+        s.rotation = Math.random() * 0.6;
+        TweenManager.to({
+          target: s.scale,
+          props: { x: base, y: base },
+          duration: 0.35,
+          delay,
+          ease: Ease.easeOutQuad,
+          onComplete: () => {
+            if (!anim.ok(s)) return;
+            TweenManager.to({
+              target: s.scale,
+              props: { x: 0, y: 0 },
+              duration: 0.45,
+              ease: Ease.easeInQuad,
+              onComplete: () => twinkle(0.2 + Math.random() * 0.9),
+            });
+          },
+        });
+      };
+      twinkle((animateIn ? 0.5 : 0) + i * 0.18);
+    }
+
+    // 名称（直接在遮罩上：白字 + 深玫瑰描边）
+    const nameText = new PIXI.Text(displayName, {
+      fontSize: 32,
+      fill: 0xffffff,
+      fontFamily: FONT_FAMILY,
+      fontWeight: 'bold',
+      stroke: 0x8a3f5c,
+      strokeThickness: 5,
+      letterSpacing: 2,
+    });
+    nameText.anchor.set(0.5);
+    nameText.position.set(0, nameLocal);
+    stage.addChild(nameText);
+
+    // ---- 标题彩带 ----
+    const bannerWrap = anim.track(new PIXI.Container());
+    bannerWrap.position.set(cx, bannerY);
+    overlay.addChild(bannerWrap);
+    const banner = new PIXI.Sprite(bannerTex);
+    banner.anchor.set(0.5);
+    banner.width = bannerW;
+    banner.height = bannerH;
+    bannerWrap.addChild(banner);
+    const title = new PIXI.Text('新解锁', {
+      fontSize: 32,
+      fill: 0xffffff,
+      fontFamily: FONT_FAMILY,
+      fontWeight: 'bold',
+      stroke: 0xc2577f,
+      strokeThickness: 5,
+      letterSpacing: 4,
+    });
+    title.anchor.set(0.5);
+    title.position.set(0, -Math.round(bannerH * 0.04));
+    bannerWrap.addChild(title);
+
+    // ---- 入场 ----
+    const startFloat = (): void =>
+      this._pingPong(itemWrap, { y: -8 }, { y: 2 }, 1.3, anim);
+    if (animateIn) {
+      anim.track(stage.scale);
+      anim.track(itemWrap.scale);
+      stage.scale.set(0.6);
+      stage.alpha = 0;
+      TweenManager.to({ target: stage.scale, props: { x: 1, y: 1 }, duration: 0.45, ease: Ease.easeOutBack });
+      TweenManager.to({ target: stage, props: { alpha: 1 }, duration: 0.25, ease: Ease.easeOutQuad });
+
+      bannerWrap.y = bannerY - 70;
+      bannerWrap.alpha = 0;
+      TweenManager.to({
+        target: bannerWrap,
+        props: { y: bannerY, alpha: 1 },
+        duration: 0.45,
+        delay: 0.12,
+        ease: Ease.easeOutBack,
+      });
+
+      itemWrap.scale.set(0);
+      itemWrap.rotation = -0.18;
+      TweenManager.to({
+        target: itemWrap.scale,
+        props: { x: 1, y: 1 },
+        duration: 0.5,
+        delay: 0.2,
+        ease: Ease.easeOutBack,
+      });
+      TweenManager.to({
+        target: itemWrap,
+        props: { rotation: 0 },
+        duration: 0.5,
+        delay: 0.2,
+        ease: Ease.easeOutBack,
+        onComplete: startFloat,
+      });
+    } else {
+      startFloat();
+    }
+
+    return nameY + 36;
+  }
+
+  /** 持续旋转（每圈结束归一化角度后续转） */
+  private _spinForever(target: PIXI.DisplayObject, period: number, dir: 1 | -1, anim: UnlockAnim): void {
+    const turn = (): void => {
+      if (!anim.ok(target)) return;
+      target.rotation %= Math.PI * 2;
+      TweenManager.to({
+        target,
+        props: { rotation: target.rotation + dir * Math.PI * 2 },
+        duration: period,
+        ease: Ease.linear,
+        onComplete: turn,
+      });
+    };
+    turn();
+  }
+
+  /** 两组属性间往返（缓入缓出） */
+  private _pingPong(
+    target: PIXI.DisplayObject,
+    a: Record<string, number>,
+    b: Record<string, number>,
+    half: number,
+    anim: UnlockAnim,
+  ): void {
+    anim.track(target);
+    const go = (toB: boolean): void => {
+      if (!anim.ok(target)) return;
+      TweenManager.to({
+        target,
+        props: toB ? b : a,
+        duration: half,
+        ease: Ease.easeInOutQuad,
+        onComplete: () => go(!toB),
+      });
+    };
+    go(false);
   }
 
   /* ---- 标题横幅（与装修面板同款 deco_panel_title_ribbon）---- */

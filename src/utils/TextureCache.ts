@@ -237,6 +237,16 @@ const PANELS_IMAGE_MAP: Record<string, string> = {
   flower_egg_btn_claim: 'subpkg_panels/images/ui/flower_egg_btn_claim.png',
   flower_egg_card_bg: 'subpkg_panels/images/ui/flower_egg_card_bg.png',
   flower_egg_reward_bg: 'subpkg_panels/images/ui/flower_egg_reward_bg.png',
+  /** 首次合成「新解锁」弹窗 v2：标题彩带 / 花台 / 光芒 / 光晕 / 闪星 / 花瓣 / 环绕小花 */
+  unlock_v2_title_banner: 'subpkg_panels/images/ui/unlock_v2_title_banner.png',
+  unlock_v2_pedestal: 'subpkg_panels/images/ui/unlock_v2_pedestal.png',
+  unlock_v2_rays: 'subpkg_panels/images/ui/unlock_v2_rays.png',
+  unlock_v2_glow: 'subpkg_panels/images/ui/unlock_v2_glow.png',
+  unlock_v2_sparkle: 'subpkg_panels/images/ui/unlock_v2_sparkle.png',
+  unlock_v2_petal: 'subpkg_panels/images/ui/unlock_v2_petal.png',
+  unlock_v2_flower_pink: 'subpkg_panels/images/ui/unlock_v2_flower_pink.png',
+  unlock_v2_flower_white: 'subpkg_panels/images/ui/unlock_v2_flower_white.png',
+  unlock_v2_flower_lavender: 'subpkg_panels/images/ui/unlock_v2_flower_lavender.png',
   warehouse_panel_bg: 'subpkg_panels/images/ui/warehouse_panel_bg.png',
   warehouse_close_btn: 'subpkg_panels/images/ui/warehouse_close_btn.png',
   warehouse_slot_lock: 'subpkg_panels/images/ui/warehouse_slot_lock.png',
@@ -1745,6 +1755,16 @@ const UI_KIT_KEYS = [
   'gc_btn_disabled_nb2',
   'deco_card_btn_1',
   'deco_card_btn_3',
+  'unlock_v2_title_banner',
+  'unlock_v2_pedestal',
+  'unlock_v2_rays',
+  'unlock_v2_glow',
+  'unlock_v2_sparkle',
+  'unlock_v2_petal',
+  'unlock_v2_flower_pink',
+  'unlock_v2_flower_white',
+  'unlock_v2_flower_lavender',
+  'flower_egg_btn_claim',
 ] as const;
 
 function uniqueKeys(...groups: readonly (readonly string[])[]): string[] {

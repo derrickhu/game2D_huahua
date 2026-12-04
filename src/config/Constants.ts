@@ -115,15 +115,20 @@ export const COLORS = {
   CELL_KEY: 0xFFD700,
   CELL_BORDER: 0xD4C4B0,
   CELL_HIGHLIGHT: 0xFFE4B5,
-  /** 订单满足：叠在格底上（鲜薄荷绿，避免灰橄榄感） */
-  CELL_ORDER_MATCH_OVERLAY: 0x5CE1A6,
-  CELL_ORDER_MATCH_OVERLAY_ALPHA: 0.52,
-  /** 订单满足：内缘描边（翠绿、与对钩呼应） */
-  CELL_ORDER_MATCH_RING: 0x10B981,
-  CELL_ORDER_MATCH_RING_ALPHA: 0.92,
-  /** 拿起物品时：可合成格（亮柠檬黄，避免土黄/芥末） */
+  /** 订单满足：叠在格底上（柔薄荷，靠描边+对钩提示，避免大面积荧光绿抢物品） */
+  CELL_ORDER_MATCH_OVERLAY: 0xBDF2D5,
+  CELL_ORDER_MATCH_OVERLAY_ALPHA: 0.62,
+  /** 订单满足：内缘描边（中薄荷绿、与对钩呼应） */
+  CELL_ORDER_MATCH_RING: 0x4FCB8E,
+  CELL_ORDER_MATCH_RING_ALPHA: 0.88,
+  /** 拿起物品时：可合成格（柠檬黄薄底 + 暖金描边） */
   CELL_MERGE_PARTNER_HINT: 0xFFEA6B,
-  CELL_MERGE_PARTNER_HINT_ALPHA: 0.52,
+  CELL_MERGE_PARTNER_HINT_ALPHA: 0.38,
+  CELL_MERGE_PARTNER_RING: 0xF2B93B,
+  CELL_MERGE_PARTNER_RING_ALPHA: 0.9,
+  /** 开放格交替底（极浅棋盘格，帮助判断空位） */
+  CELL_OPEN_FILL_A: 0xFFFBEA,
+  CELL_OPEN_FILL_B: 0xFBF1D8,
   /** 顾客需求槽：未满足时的浅底（与已满足薄荷底区分） */
   CUSTOMER_DEMAND_PENDING_BG: 0xEBE0D4,
   CUSTOMER_DEMAND_PENDING_BG_ALPHA: 0.72,

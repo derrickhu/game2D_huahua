@@ -831,7 +831,9 @@ export class CustomerView extends PIXI.Container {
     const texture = TextureCache.get(def.icon);
     if (texture) {
       const sprite = new PIXI.Sprite(texture);
-      const s = Math.min(cs / texture.width, cs / texture.height);
+      // 图标按整格 SLOT_SIZE 适配（略大于浅色框），需求物更醒目
+      const iconFit = SLOT_SIZE;
+      const s = Math.min(iconFit / texture.width, iconFit / texture.height);
       sprite.scale.set(s);
       sprite.anchor.set(0.5, 0.5);
       sprite.position.set(slotX + cs / 2, slotY + cs / 2);

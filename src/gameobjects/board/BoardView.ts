@@ -325,7 +325,31 @@ export class BoardView extends PIXI.Container {
     for (const f of this._produceFlights) {
       this._itemViews[f.targetIdx].alpha = 0;
     }
+    this._syncFogFrontier();
     this._mergeCompanionLayer.sync();
+  }
+
+  /** 迷雾格前沿：4 邻域存在已开放/半露/钥匙格则完整显示，否则降低对比（形成探索纵深） */
+  private _syncFogFrontier(): void {
+    const cells = BoardManager.cells;
+    const isRevealed = (r: number, c: number): boolean => {
+      if (r < 0 || r >= BOARD_ROWS || c < 0 || c >= BOARD_COLS) return false;
+      const st = cells[r * BOARD_COLS + c]?.state;
+      return st !== undefined && st !== CellState.FOG;
+    };
+    for (let i = 0; i < cells.length; i++) {
+      const cv = this._cellViews[i];
+      if (!cv) continue;
+      if (cells[i].state !== CellState.FOG) {
+        cv.setFrontier(false);
+        continue;
+      }
+      const r = Math.floor(i / BOARD_COLS);
+      const c = i % BOARD_COLS;
+      cv.setFrontier(
+        isRevealed(r - 1, c) || isRevealed(r + 1, c) || isRevealed(r, c - 1) || isRevealed(r, c + 1),
+      );
+    }
   }
 
   /** 定时刷新建筑 CD 显示（由外部 ticker 调用） */
@@ -1378,6 +1402,7 @@ export class BoardView extends PIXI.Container {
             if (cell.state === CellState.PEEK && itemView) {
               itemView.setPeekRibbon(true, { intro: true });
             }
+            this._syncFogFrontier();
           }
         },
       });
